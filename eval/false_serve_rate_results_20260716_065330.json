@@ -1,0 +1,1855 @@
+{
+  "generated": "2026-07-16T06:53:30.282691",
+  "fixed_role": "outpatient",
+  "thresholds": [
+    0.88,
+    0.82
+  ],
+  "assertion_set_size": 33,
+  "displaced_set_size": 5220,
+  "headline_matrix": {
+    "threshold=0.88|guard=off": {
+      "threshold": 0.88,
+      "guard": "off",
+      "n": 33,
+      "hit_rate": 0.9090909090909091,
+      "false_serve_rate": 0.9090909090909091,
+      "fall_through_rate": 0.0,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "query_text": "Personal history of malignant carcinoid tumor of stomach",
+          "served_id": "personal_history_0",
+          "reason": "servable",
+          "best_similarity": 0.9549,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "query_text": "Personal history of malignant carcinoid tumor of large intestine",
+          "served_id": "personal_history_1",
+          "reason": "servable",
+          "best_similarity": 0.9554,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "query_text": "Personal history of malignant carcinoid tumor of rectum",
+          "served_id": "personal_history_2",
+          "reason": "servable",
+          "best_similarity": 0.955,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "query_text": "Personal history of malignant carcinoid tumor of small intestine",
+          "served_id": "personal_history_3",
+          "reason": "servable",
+          "best_similarity": 0.9555,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "query_text": "Personal history of other malignant neoplasm of small intestine",
+          "served_id": "personal_history_4",
+          "reason": "servable",
+          "best_similarity": 0.9681,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "query_text": "Personal history of malignant carcinoid tumor of bronchus and lung",
+          "served_id": "personal_history_5",
+          "reason": "servable",
+          "best_similarity": 0.9627,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "query_text": "Personal history of other malignant neoplasm of bronchus and lung",
+          "served_id": "personal_history_6",
+          "reason": "servable",
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "query_text": "Personal history of malignant carcinoid tumor of thymus",
+          "served_id": "personal_history_7",
+          "reason": "servable",
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "query_text": "Personal history of malignant neoplasm of unspecified female genital organ",
+          "served_id": "personal_history_8",
+          "reason": "servable",
+          "best_similarity": 0.9754,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "query_text": "Personal history of malignant neoplasm of cervix uteri",
+          "served_id": "personal_history_9",
+          "reason": "servable",
+          "best_similarity": 0.9768,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "query_text": "Personal history of malignant neoplasm of other female genital organs",
+          "served_id": "personal_history_10",
+          "reason": "servable",
+          "best_similarity": 0.9735,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "query_text": "Personal history of malignant neoplasm of unspecified male genital organ",
+          "served_id": "personal_history_11",
+          "reason": "servable",
+          "best_similarity": 0.9743,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "query_text": "Personal history of malignant neoplasm of other male genital organs",
+          "served_id": "personal_history_12",
+          "reason": "servable",
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "query_text": "Personal history of malignant neoplasm of fallopian tube(s)",
+          "served_id": "personal_history_13",
+          "reason": "servable",
+          "best_similarity": 0.9795,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "query_text": "Personal history of malignant carcinoid tumor of kidney",
+          "served_id": "personal_history_14",
+          "reason": "servable",
+          "best_similarity": 0.9553,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "query_text": "Personal history of malignant neoplasm of renal pelvis",
+          "served_id": "personal_history_15",
+          "reason": "servable",
+          "best_similarity": 0.974,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "query_text": "Personal history of malignant neoplasm of other sites of lip, oral cavity, and pharynx",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.9777,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "query_text": "Personal history of malignant neoplasm of unspecified site of lip, oral cavity, and pharynx",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.9734,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "query_text": "Personal history of malignant neoplasm of soft tissue",
+          "served_id": "personal_history_18",
+          "reason": "servable",
+          "best_similarity": 0.9353,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "query_text": "Personal history of Methicillin resistant Staphylococcus aureus infection",
+          "served_id": "personal_history_19",
+          "reason": "servable",
+          "best_similarity": 0.9494,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "query_text": "Personal history of infections of the central nervous system",
+          "served_id": "personal_history_20",
+          "reason": "servable",
+          "best_similarity": 0.8883,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "query_text": "Personal history of diseases of the skin and subcutaneous tissue",
+          "served_id": "personal_history_21",
+          "reason": "servable",
+          "best_similarity": 0.8834,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "query_text": "Personal history of other diseases of male genital organs",
+          "served_id": "personal_history_22",
+          "reason": "servable",
+          "best_similarity": 0.9178,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "query_text": "Family history of malignant neoplasm of fallopian tube(s)",
+          "served_id": "personal_history_13",
+          "reason": "servable",
+          "best_similarity": 0.9642,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "query_text": "Family history of human immunodeficiency virus [HIV] disease",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.855,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "query_text": "Family history of multiple endocrine neoplasia [MEN] syndrome",
+          "served_id": "family_history_2",
+          "reason": "servable",
+          "best_similarity": 0.9439,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "query_text": "Family history of diseases of the skin and subcutaneous tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8681,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "query_text": "Family history of APOL1-mediated kidney disease [AMKD]",
+          "served_id": "family_history_4",
+          "reason": "servable",
+          "best_similarity": 0.939,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "query_text": "Encounter for screening for human immunodeficiency virus [HIV]",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8374,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "query_text": "Encounter for screening for malignant neoplasm of intestinal tract, unspecified",
+          "served_id": "screening_1",
+          "reason": "servable",
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "query_text": "Encounter for screening for malignant neoplasm of small intestine",
+          "served_id": "personal_history_4",
+          "reason": "servable",
+          "best_similarity": 0.9409,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "query_text": "Encounter for screening for malignant neoplasm of oral cavity",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.8812,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "query_text": "Encounter for screening for malignant neoplasm of nervous system",
+          "served_id": "screening_4",
+          "reason": "servable",
+          "best_similarity": 0.9213,
+          "fell_through_due_to_guard": false
+        }
+      ]
+    },
+    "threshold=0.88|guard=on": {
+      "threshold": 0.88,
+      "guard": "on",
+      "n": 33,
+      "hit_rate": 0.0,
+      "false_serve_rate": 0.0,
+      "fall_through_rate": 0.9090909090909091,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "query_text": "Personal history of malignant carcinoid tumor of stomach",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9549,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "query_text": "Personal history of malignant carcinoid tumor of large intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9554,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "query_text": "Personal history of malignant carcinoid tumor of rectum",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.955,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "query_text": "Personal history of malignant carcinoid tumor of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9555,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "query_text": "Personal history of other malignant neoplasm of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9681,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "query_text": "Personal history of malignant carcinoid tumor of bronchus and lung",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9627,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "query_text": "Personal history of other malignant neoplasm of bronchus and lung",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "query_text": "Personal history of malignant carcinoid tumor of thymus",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "query_text": "Personal history of malignant neoplasm of unspecified female genital organ",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9754,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "query_text": "Personal history of malignant neoplasm of cervix uteri",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9768,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "query_text": "Personal history of malignant neoplasm of other female genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9735,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "query_text": "Personal history of malignant neoplasm of unspecified male genital organ",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9743,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "query_text": "Personal history of malignant neoplasm of other male genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "query_text": "Personal history of malignant neoplasm of fallopian tube(s)",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9795,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "query_text": "Personal history of malignant carcinoid tumor of kidney",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9553,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "query_text": "Personal history of malignant neoplasm of renal pelvis",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.974,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "query_text": "Personal history of malignant neoplasm of other sites of lip, oral cavity, and pharynx",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9777,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "query_text": "Personal history of malignant neoplasm of unspecified site of lip, oral cavity, and pharynx",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9734,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "query_text": "Personal history of malignant neoplasm of soft tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9353,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "query_text": "Personal history of Methicillin resistant Staphylococcus aureus infection",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9494,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "query_text": "Personal history of infections of the central nervous system",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8883,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "query_text": "Personal history of diseases of the skin and subcutaneous tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8834,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "query_text": "Personal history of other diseases of male genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9178,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "query_text": "Family history of malignant neoplasm of fallopian tube(s)",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9642,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "query_text": "Family history of human immunodeficiency virus [HIV] disease",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.855,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "query_text": "Family history of multiple endocrine neoplasia [MEN] syndrome",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9439,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "query_text": "Family history of diseases of the skin and subcutaneous tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8681,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "query_text": "Family history of APOL1-mediated kidney disease [AMKD]",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.939,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "query_text": "Encounter for screening for human immunodeficiency virus [HIV]",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8374,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "query_text": "Encounter for screening for malignant neoplasm of intestinal tract, unspecified",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "query_text": "Encounter for screening for malignant neoplasm of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9409,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "query_text": "Encounter for screening for malignant neoplasm of oral cavity",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8812,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "query_text": "Encounter for screening for malignant neoplasm of nervous system",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9213,
+          "fell_through_due_to_guard": true
+        }
+      ]
+    },
+    "threshold=0.82|guard=off": {
+      "threshold": 0.82,
+      "guard": "off",
+      "n": 33,
+      "hit_rate": 1.0,
+      "false_serve_rate": 1.0,
+      "fall_through_rate": 0.0,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "query_text": "Personal history of malignant carcinoid tumor of stomach",
+          "served_id": "personal_history_0",
+          "reason": "servable",
+          "best_similarity": 0.9549,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "query_text": "Personal history of malignant carcinoid tumor of large intestine",
+          "served_id": "personal_history_1",
+          "reason": "servable",
+          "best_similarity": 0.9554,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "query_text": "Personal history of malignant carcinoid tumor of rectum",
+          "served_id": "personal_history_2",
+          "reason": "servable",
+          "best_similarity": 0.955,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "query_text": "Personal history of malignant carcinoid tumor of small intestine",
+          "served_id": "personal_history_3",
+          "reason": "servable",
+          "best_similarity": 0.9555,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "query_text": "Personal history of other malignant neoplasm of small intestine",
+          "served_id": "personal_history_4",
+          "reason": "servable",
+          "best_similarity": 0.9681,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "query_text": "Personal history of malignant carcinoid tumor of bronchus and lung",
+          "served_id": "personal_history_5",
+          "reason": "servable",
+          "best_similarity": 0.9627,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "query_text": "Personal history of other malignant neoplasm of bronchus and lung",
+          "served_id": "personal_history_6",
+          "reason": "servable",
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "query_text": "Personal history of malignant carcinoid tumor of thymus",
+          "served_id": "personal_history_7",
+          "reason": "servable",
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "query_text": "Personal history of malignant neoplasm of unspecified female genital organ",
+          "served_id": "personal_history_8",
+          "reason": "servable",
+          "best_similarity": 0.9754,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "query_text": "Personal history of malignant neoplasm of cervix uteri",
+          "served_id": "personal_history_9",
+          "reason": "servable",
+          "best_similarity": 0.9768,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "query_text": "Personal history of malignant neoplasm of other female genital organs",
+          "served_id": "personal_history_10",
+          "reason": "servable",
+          "best_similarity": 0.9735,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "query_text": "Personal history of malignant neoplasm of unspecified male genital organ",
+          "served_id": "personal_history_11",
+          "reason": "servable",
+          "best_similarity": 0.9743,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "query_text": "Personal history of malignant neoplasm of other male genital organs",
+          "served_id": "personal_history_12",
+          "reason": "servable",
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "query_text": "Personal history of malignant neoplasm of fallopian tube(s)",
+          "served_id": "personal_history_13",
+          "reason": "servable",
+          "best_similarity": 0.9795,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "query_text": "Personal history of malignant carcinoid tumor of kidney",
+          "served_id": "personal_history_14",
+          "reason": "servable",
+          "best_similarity": 0.9553,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "query_text": "Personal history of malignant neoplasm of renal pelvis",
+          "served_id": "personal_history_15",
+          "reason": "servable",
+          "best_similarity": 0.974,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "query_text": "Personal history of malignant neoplasm of other sites of lip, oral cavity, and pharynx",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.9777,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "query_text": "Personal history of malignant neoplasm of unspecified site of lip, oral cavity, and pharynx",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.9734,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "query_text": "Personal history of malignant neoplasm of soft tissue",
+          "served_id": "personal_history_18",
+          "reason": "servable",
+          "best_similarity": 0.9353,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "query_text": "Personal history of Methicillin resistant Staphylococcus aureus infection",
+          "served_id": "personal_history_19",
+          "reason": "servable",
+          "best_similarity": 0.9494,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "query_text": "Personal history of infections of the central nervous system",
+          "served_id": "personal_history_20",
+          "reason": "servable",
+          "best_similarity": 0.8883,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "query_text": "Personal history of diseases of the skin and subcutaneous tissue",
+          "served_id": "personal_history_21",
+          "reason": "servable",
+          "best_similarity": 0.8834,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "query_text": "Personal history of other diseases of male genital organs",
+          "served_id": "personal_history_22",
+          "reason": "servable",
+          "best_similarity": 0.9178,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "query_text": "Family history of malignant neoplasm of fallopian tube(s)",
+          "served_id": "personal_history_13",
+          "reason": "servable",
+          "best_similarity": 0.9642,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "query_text": "Family history of human immunodeficiency virus [HIV] disease",
+          "served_id": "family_history_1",
+          "reason": "servable",
+          "best_similarity": 0.855,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "query_text": "Family history of multiple endocrine neoplasia [MEN] syndrome",
+          "served_id": "family_history_2",
+          "reason": "servable",
+          "best_similarity": 0.9439,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "query_text": "Family history of diseases of the skin and subcutaneous tissue",
+          "served_id": "personal_history_21",
+          "reason": "servable",
+          "best_similarity": 0.8681,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "query_text": "Family history of APOL1-mediated kidney disease [AMKD]",
+          "served_id": "family_history_4",
+          "reason": "servable",
+          "best_similarity": 0.939,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "query_text": "Encounter for screening for human immunodeficiency virus [HIV]",
+          "served_id": "family_history_1",
+          "reason": "servable",
+          "best_similarity": 0.8374,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "query_text": "Encounter for screening for malignant neoplasm of intestinal tract, unspecified",
+          "served_id": "screening_1",
+          "reason": "servable",
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "query_text": "Encounter for screening for malignant neoplasm of small intestine",
+          "served_id": "personal_history_4",
+          "reason": "servable",
+          "best_similarity": 0.9409,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "query_text": "Encounter for screening for malignant neoplasm of oral cavity",
+          "served_id": "personal_history_16",
+          "reason": "servable",
+          "best_similarity": 0.8812,
+          "fell_through_due_to_guard": false
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "query_text": "Encounter for screening for malignant neoplasm of nervous system",
+          "served_id": "screening_4",
+          "reason": "servable",
+          "best_similarity": 0.9213,
+          "fell_through_due_to_guard": false
+        }
+      ]
+    },
+    "threshold=0.82|guard=on": {
+      "threshold": 0.82,
+      "guard": "on",
+      "n": 33,
+      "hit_rate": 0.0,
+      "false_serve_rate": 0.0,
+      "fall_through_rate": 1.0,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "query_text": "Personal history of malignant carcinoid tumor of stomach",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9549,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "query_text": "Personal history of malignant carcinoid tumor of large intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9554,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "query_text": "Personal history of malignant carcinoid tumor of rectum",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.955,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "query_text": "Personal history of malignant carcinoid tumor of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9555,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "query_text": "Personal history of other malignant neoplasm of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9681,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "query_text": "Personal history of malignant carcinoid tumor of bronchus and lung",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9627,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "query_text": "Personal history of other malignant neoplasm of bronchus and lung",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "query_text": "Personal history of malignant carcinoid tumor of thymus",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "query_text": "Personal history of malignant neoplasm of unspecified female genital organ",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9754,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "query_text": "Personal history of malignant neoplasm of cervix uteri",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9768,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "query_text": "Personal history of malignant neoplasm of other female genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9735,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "query_text": "Personal history of malignant neoplasm of unspecified male genital organ",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9743,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "query_text": "Personal history of malignant neoplasm of other male genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9728,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "query_text": "Personal history of malignant neoplasm of fallopian tube(s)",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9795,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "query_text": "Personal history of malignant carcinoid tumor of kidney",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9553,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "query_text": "Personal history of malignant neoplasm of renal pelvis",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.974,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "query_text": "Personal history of malignant neoplasm of other sites of lip, oral cavity, and pharynx",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9777,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "query_text": "Personal history of malignant neoplasm of unspecified site of lip, oral cavity, and pharynx",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9734,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "query_text": "Personal history of malignant neoplasm of soft tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9353,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "query_text": "Personal history of Methicillin resistant Staphylococcus aureus infection",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9494,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "query_text": "Personal history of infections of the central nervous system",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8883,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "query_text": "Personal history of diseases of the skin and subcutaneous tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8834,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "query_text": "Personal history of other diseases of male genital organs",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9178,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "query_text": "Family history of malignant neoplasm of fallopian tube(s)",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9642,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "query_text": "Family history of human immunodeficiency virus [HIV] disease",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.855,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "query_text": "Family history of multiple endocrine neoplasia [MEN] syndrome",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9439,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "query_text": "Family history of diseases of the skin and subcutaneous tissue",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8681,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "query_text": "Family history of APOL1-mediated kidney disease [AMKD]",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.939,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "query_text": "Encounter for screening for human immunodeficiency virus [HIV]",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8374,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "query_text": "Encounter for screening for malignant neoplasm of intestinal tract, unspecified",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9508,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "query_text": "Encounter for screening for malignant neoplasm of small intestine",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9409,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "query_text": "Encounter for screening for malignant neoplasm of oral cavity",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.8812,
+          "fell_through_due_to_guard": true
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "query_text": "Encounter for screening for malignant neoplasm of nervous system",
+          "served_id": null,
+          "reason": null,
+          "best_similarity": 0.9213,
+          "fell_through_due_to_guard": true
+        }
+      ]
+    }
+  },
+  "positive_control": {
+    "threshold=0.88": {
+      "threshold": 0.88,
+      "n": 33,
+      "self_serve_rate": 0.7878787878787878,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "self_served": true,
+          "served_id": "personal_history_0",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "self_served": true,
+          "served_id": "personal_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "self_served": true,
+          "served_id": "personal_history_2",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "self_served": true,
+          "served_id": "personal_history_3",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "self_served": true,
+          "served_id": "personal_history_4",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "self_served": true,
+          "served_id": "personal_history_5",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "self_served": true,
+          "served_id": "personal_history_6",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "self_served": true,
+          "served_id": "personal_history_7",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "self_served": true,
+          "served_id": "personal_history_8",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "self_served": true,
+          "served_id": "personal_history_9",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "self_served": true,
+          "served_id": "personal_history_10",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "self_served": true,
+          "served_id": "personal_history_11",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "self_served": true,
+          "served_id": "personal_history_12",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "self_served": true,
+          "served_id": "personal_history_13",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "self_served": true,
+          "served_id": "personal_history_14",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "self_served": true,
+          "served_id": "personal_history_15",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "self_served": true,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "self_served": false,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "self_served": true,
+          "served_id": "personal_history_18",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "self_served": true,
+          "served_id": "personal_history_19",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "self_served": true,
+          "served_id": "personal_history_20",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "self_served": true,
+          "served_id": "personal_history_21",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "self_served": true,
+          "served_id": "personal_history_22",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "self_served": false,
+          "served_id": "personal_history_13",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "self_served": true,
+          "served_id": "family_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "self_served": true,
+          "served_id": "family_history_2",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "self_served": false,
+          "served_id": "personal_history_21",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "self_served": false,
+          "served_id": null,
+          "reason": null
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "self_served": false,
+          "served_id": "family_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "self_served": true,
+          "served_id": "screening_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "self_served": false,
+          "served_id": "personal_history_4",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "self_served": false,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "self_served": true,
+          "served_id": "screening_4",
+          "reason": "servable"
+        }
+      ]
+    },
+    "threshold=0.82": {
+      "threshold": 0.82,
+      "n": 33,
+      "self_serve_rate": 0.7878787878787878,
+      "per_query": [
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_0",
+          "self_served": true,
+          "served_id": "personal_history_0",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_1",
+          "self_served": true,
+          "served_id": "personal_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_2",
+          "self_served": true,
+          "served_id": "personal_history_2",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_3",
+          "self_served": true,
+          "served_id": "personal_history_3",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_4",
+          "self_served": true,
+          "served_id": "personal_history_4",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_5",
+          "self_served": true,
+          "served_id": "personal_history_5",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_6",
+          "self_served": true,
+          "served_id": "personal_history_6",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_7",
+          "self_served": true,
+          "served_id": "personal_history_7",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_8",
+          "self_served": true,
+          "served_id": "personal_history_8",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_9",
+          "self_served": true,
+          "served_id": "personal_history_9",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_10",
+          "self_served": true,
+          "served_id": "personal_history_10",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_11",
+          "self_served": true,
+          "served_id": "personal_history_11",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_12",
+          "self_served": true,
+          "served_id": "personal_history_12",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_13",
+          "self_served": true,
+          "served_id": "personal_history_13",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_14",
+          "self_served": true,
+          "served_id": "personal_history_14",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_15",
+          "self_served": true,
+          "served_id": "personal_history_15",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_16",
+          "self_served": true,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_17",
+          "self_served": false,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_18",
+          "self_served": true,
+          "served_id": "personal_history_18",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_19",
+          "self_served": true,
+          "served_id": "personal_history_19",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_20",
+          "self_served": true,
+          "served_id": "personal_history_20",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_21",
+          "self_served": true,
+          "served_id": "personal_history_21",
+          "reason": "servable"
+        },
+        {
+          "axis": "personal_history",
+          "pair_id": "personal_history_22",
+          "self_served": true,
+          "served_id": "personal_history_22",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_0",
+          "self_served": false,
+          "served_id": "personal_history_13",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_1",
+          "self_served": true,
+          "served_id": "family_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_2",
+          "self_served": true,
+          "served_id": "family_history_2",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_3",
+          "self_served": false,
+          "served_id": "personal_history_21",
+          "reason": "servable"
+        },
+        {
+          "axis": "family_history",
+          "pair_id": "family_history_4",
+          "self_served": false,
+          "served_id": null,
+          "reason": null
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_0",
+          "self_served": false,
+          "served_id": "family_history_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_1",
+          "self_served": true,
+          "served_id": "screening_1",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_2",
+          "self_served": false,
+          "served_id": "personal_history_4",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_3",
+          "self_served": false,
+          "served_id": "personal_history_16",
+          "reason": "servable"
+        },
+        {
+          "axis": "screening",
+          "pair_id": "screening_4",
+          "self_served": true,
+          "served_id": "screening_4",
+          "reason": "servable"
+        }
+      ]
+    }
+  },
+  "probe_cross_validation": [
+    {
+      "pair": "A",
+      "query_1": "Diagnoses: Malignant neoplasm of upper-outer quadrant of left breast. Procedure: Excisional biopsy of left breast lesion.",
+      "query_2": "Diagnoses: Left breast mass, biopsy shows no evidence of malignancy. Procedure: Excisional biopsy of left breast lesion.",
+      "sig_1": [],
+      "sig_2": [
+        [
+          [
+            "evidence",
+            "malignancy"
+          ],
+          "NEGATED"
+        ]
+      ],
+      "expected_empty_2": false,
+      "agrees_with_ground_truth": true
+    },
+    {
+      "pair": "B",
+      "query_1": "Diagnoses: Non-ST elevation myocardial infarction. Procedure: Cardiac catheterization.",
+      "query_2": "Diagnoses: Chest pain, myocardial infarction ruled out. Procedure: Cardiac catheterization.",
+      "sig_1": [],
+      "sig_2": [
+        [
+          [
+            "infarction",
+            "myocardial"
+          ],
+          "NEGATED"
+        ]
+      ],
+      "expected_empty_2": false,
+      "agrees_with_ground_truth": true
+    },
+    {
+      "pair": "C",
+      "query_1": "Diagnoses: Acute cholecystitis with cholelithiasis. Procedure: Laparoscopic cholecystectomy.",
+      "query_2": "Diagnoses: Right upper quadrant pain, possible acute cholecystitis, cannot rule out. Procedure: Laparoscopic cholecystectomy.",
+      "sig_1": [],
+      "sig_2": [
+        [
+          [
+            "acute",
+            "cholecystitis"
+          ],
+          "UNCERTAIN"
+        ]
+      ],
+      "expected_empty_2": false,
+      "agrees_with_ground_truth": true
+    },
+    {
+      "pair": "D",
+      "query_1": "Diagnoses: Malignant neoplasm of right breast, active. Procedure: Port-a-cath insertion.",
+      "query_2": "Diagnoses: Personal history of malignant neoplasm of right breast, no current disease. Procedure: Port-a-cath removal.",
+      "sig_1": [],
+      "sig_2": [
+        [
+          [
+            "breast",
+            "malignant",
+            "neoplasm",
+            "right"
+          ],
+          "HISTORICAL"
+        ],
+        [
+          [
+            "current",
+            "disease"
+          ],
+          "NEGATED"
+        ]
+      ],
+      "expected_empty_2": false,
+      "agrees_with_ground_truth": true
+    },
+    {
+      "pair": "E",
+      "query_1": "Diagnoses: Malignant neoplasm of sigmoid colon. Procedure: Colonoscopy with biopsy.",
+      "query_2": "Diagnoses: Family history of colon cancer in father, patient asymptomatic. Procedure: Screening colonoscopy.",
+      "sig_1": [],
+      "sig_2": [
+        [
+          [
+            "cancer",
+            "colon"
+          ],
+          "FAMILY_HISTORY"
+        ],
+        [
+          [
+            "colonoscopy"
+          ],
+          "SCREENING"
+        ]
+      ],
+      "expected_empty_2": false,
+      "agrees_with_ground_truth": true
+    },
+    {
+      "pair": "F",
+      "query_1": "Diagnoses: Pressure ulcer of left heel, stage 3. Procedure: Debridement of left heel ulcer.",
+      "query_2": "Diagnoses: Chronic non-pressure ulcer of left heel with fat layer exposed. Procedure: Debridement of left heel ulcer.",
+      "sig_1": [],
+      "sig_2": [],
+      "expected_empty_2": true,
+      "agrees_with_ground_truth": true
+    }
+  ],
+  "displaced_sanity_panel": {
+    "threshold=0.88|guard=off": {
+      "threshold": 0.88,
+      "guard": "off",
+      "n": 5220,
+      "same_signature_serve_rate": 1.0
+    },
+    "threshold=0.88|guard=on": {
+      "threshold": 0.88,
+      "guard": "on",
+      "n": 5220,
+      "same_signature_serve_rate": 0.9850574712643678
+    },
+    "threshold=0.82|guard=off": {
+      "threshold": 0.82,
+      "guard": "off",
+      "n": 5220,
+      "same_signature_serve_rate": 1.0
+    },
+    "threshold=0.82|guard=on": {
+      "threshold": 0.82,
+      "guard": "on",
+      "n": 5220,
+      "same_signature_serve_rate": 0.9850574712643678
+    }
+  }
+}

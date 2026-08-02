@@ -1,0 +1,288 @@
+# MedCode AI
+
+A local coding-assistant for medical claims: it takes a clinical scenario, retrieves
+candidate ICD-10-CM and CPT codes, drafts an assignment with rationale, and runs
+deterministic checks on the result before a coder sends the claim out. It is built
+around the failure mode that actually costs an ambulatory surgery center (ASC) money —
+a claim denied for a non-specific or unbillable code — rather than around chat quality.
+
+It was written by a working ASC coder (RHIA-certified) as a portfolio project, so the
+domain framing is deliberate: the interesting decisions here are about *coding rules*,
+not about the LLM. The model drafts; the deterministic layer is what you can trust.
+
+---
+
+## The problem it solves
+
+In an ASC, the first-listed diagnosis and every procedure line have to be coded to the
+specificity the payer requires, or the claim bounces. Two of the most common,
+most avoidable denials are:
+
+- **A category header submitted as if it were billable.** `M16` ("Osteoarthritis of
+  hip") or `S72` ("Fracture of femur") are real ICD-10-CM codes, but they are *headers* —
+  you cannot bill them. They require more characters (site, laterality, encounter) before
+  they resolve to a billable leaf like `M16.11` or `S72.90XA`. A coder who submits the
+  header gets a guaranteed denial.
+- **Two procedure codes that CMS says can't be billed together** (an NCCI PTP edit), or a
+  single code billed with more units than allowed (an MUE overage).
+
+A general-purpose LLM will happily produce a plausible-looking codeset that contains
+exactly these mistakes. MedCode AI uses the model for the parts models are good at —
+reading the scenario, proposing candidates, explaining rationale — and then validates the
+output against the actual FY2026 code set and the CMS NCCI tables before a human signs off.
+
+---
+
+## Architecture
+
+```
+Browser (single-page UI, templates/index.html)
+    │  POST /api/query  {message, role, model, output_format, history}
+    ▼
+Flask (app.py)
+    │
+    ├─ 1. cache_lookup()  ──►  ChromaDB: scenario_cache
+    │        semantic match (cosine ≥ 0.88), then post-filtered by
+    │        assertion signature + role.  Hit ⇒ return cached response.
+    │
+    └─ 2. live_answer()  (on cache miss)
+             ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2026   (RAG, top-12)
+             ├─ assemble prompt   (role prompt + format prompt + retrieved codes)
+             ├─ Anthropic API  ──►  Claude (Sonnet or Opus)
+             └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2026
+                      flags header / unverified DX codes (advisory)
+
+Deterministic checks available to the UI, independent of the model:
+    /api/children/<code>   structural drill-down     ──► in-memory prefix-child index
+    /api/ncci/check        PTP bundling + MUE limits  ──► SQLite: ncci.db
+    /api/code/<code>       single-code lookup         ──► ChromaDB: icd10cm_2026
+
+Persistence:
+    SQLite: scenarios.db   saved cases / scenario library (source-tagged)
+```
+
+**Stack, as configured on disk:**
+
+- **Flask** (`app.py`, ~1,180 lines) serving a single-page UI (`templates/index.html`,
+  ~3,090 lines). Runs on port 5000 under a long-lived systemd service.
+- **ChromaDB** (persistent, local) with two production collections:
+  - `icd10cm_2026` — the full FY2026 ICD-10-CM code set (**98,186** codes, of which
+    **74,719** are billable; verified against the collection). Embedded with
+    `sentence-transformers` `all-MiniLM-L6-v2`. Used for RAG retrieval, single-code
+    lookup, and billability validation.
+  - `scenario_cache` — embedded past queries + their responses, for the semantic cache.
+- **SQLite**, two databases:
+  - `scenarios.db` — the saved-case / scenario library (`scenarios` table).
+  - `ncci.db` — CMS National Correct Coding Initiative data: `ptp_edits`
+    (**2,633,389** procedure-to-procedure edit rows, **1,728,585** currently active) and
+    `mue_edits` (**15,162** medically-unlikely-edit unit caps). Row counts and the ingest
+    date are recorded in the `ncci_meta` table.
+- **Claude via the Anthropic API.** The model IDs are pinned in `live_answer()`
+  (`app.py`) — currently a Sonnet build by default, Opus when selected. (Note to future
+  self: these IDs are hard-coded in one place and worth bumping when newer models ship.)
+
+### A query, end to end
+
+1. The browser POSTs the scenario to `/api/query` with a role (`outpatient` / `inpatient`
+   / `auditor`) and an output format.
+2. `cache_lookup()` embeds the query and pulls the top 5 candidates from `scenario_cache`.
+   Similarity alone is not trusted — each candidate is post-filtered through
+   `is_servable()`, which requires the cached entry's **assertion signature** (a
+   negation/affirmation fingerprint from `negation.py`) and **role** to match. Every
+   lookup, hit or miss, writes one line to a near-miss log. A cache hit returns
+   immediately.
+3. On a miss, `live_answer()` runs RAG: `retrieve_codes()` pulls the top-12 semantically
+   relevant ICD-10-CM codes (each tagged billable vs. header) and injects them into the
+   prompt, alongside a role-specific system prompt and a format-specific structure prompt.
+4. Claude returns a structured response ending in a machine-parseable `CODESET:` block
+   (`DX:` / `CPT:` lines).
+5. `validate_codeset_billability()` parses that block and looks each `DX:` code up in
+   `icd10cm_2026`, attaching advisory flags (see below). The response, flags, and cache
+   metadata go back to the UI.
+
+---
+
+## Design decisions worth reading about
+
+### ICD-10-CM codes are stored dotless as the key
+
+The CDC distributes codes without the display dot (`M1612`, not `M16.12`), and that dotless
+form is what the app stores and keys on in ChromaDB. Every lookup normalizes by stripping
+dots before hitting the collection, and a `_dotify()` helper re-inserts the dot for display
+(after the third character). Keeping one canonical key form removes an entire class of
+"is it `M16.12` or `M1612`?" mismatch bugs, and it matches the source data instead of
+fighting it.
+
+### The parent rule is the longest existing stored-id prefix — not "+1 character"
+
+The child-drill-down feature needs to know each code's parent. The obvious rule — "parent
+is this code minus its last character" — is **wrong**, and quietly so.
+
+ICD-10-CM uses `X` as a 7th-character placeholder, which creates gaps in the length ladder.
+Codes are stored dotless, so length is counted on the dotless form. `S72.21XA` (dotless
+`S7221XA`, 7 characters) has no stored `S7221X` row; its real parent is the 5-character
+dotless `S7221`, shown as `S72.21` — a two-character jump. A naive "minus one char" walker
+dead-ends at the non-existent `S7221X` rung and reports zero children.
+
+The actual rule: **a code's parent is the longest proper prefix that is itself a stored
+code.** This was not a theoretical concern — **11,125** codes in the FY2026 set have exactly
+this length-ladder gap, and in **100%** of those cases the missing intermediate rung ends in
+`X` (measured directly against the `icd10cm_2026` collection). A "+1 char" implementation
+would have silently dropped all 11,125 from the tree.
+
+### The billable ⟺ terminal-leaf invariant, and what the UI builds on it
+
+In this code set, two properties turn out to be equivalent across **all 98,186 codes, with
+zero exceptions** (measured directly against the `icd10cm_2026` collection): a code is
+**billable if and only if it is a terminal leaf** (has no children), and a code is a
+**header if and only if it has at least one child**.
+
+The drill-down UI depends on this duality holding exactly. The collapse rule is: if *every*
+child of a code is billable, render a single labeled **picker** (e.g. `S72.21` → its 16
+encounter-type leaves); otherwise render a **row-list** where billable children are
+copy-only leaves and header children get their own nested drill arrow. Because the rule
+keys on composition (are all children billable?) rather than on depth or chapter, it
+behaves correctly whether the branching axis is 5th-character laterality (`M16.1` →
+`.10`/`.11`/`.12`) or 7th-character encounter (`S72.121` → `A`…`S`).
+
+### Billability validation is advisory — it never changes a code
+
+`validate_codeset_billability()` can rule a `DX:` code `header` (found, not billable),
+`unverified` (not found in the FY2026 set at all), or pass it silently. When it flags
+something, the UI drops the confidence pill to "review recommended" and surfaces the
+reason — **but it never rewrites, substitutes, or suppresses the model's code.** The coder
+decides. An assistant that silently "corrects" a code is worse than useless in a billing
+context: it hides exactly the judgment call a certified coder is there to make. The tool's
+job is to make the header visible, not to guess the right leaf.
+
+(One deliberate non-feature that lives in the commit history: an `rstrip('X')` "retry" that
+would collapse an unmatched code onto an ancestor by stripping trailing `X`s. It was
+removed and stays removed — **0** of the 74,719 billable codes end in a literal trailing
+`X`, so the retry could only ever map a malformed code onto a header, mislabeling likely
+garbage as a plausible category instead of flagging it `unverified`.)
+
+### CPT descriptions come from the model's own output, not a local table
+
+CPT is AMA-licensed. This project does not redistribute the CPT descriptor set, so the
+local database does not carry real CPT long descriptions. Instead, the frontend parses CPT
+descriptions out of the **model's own `## Quick Reference` table** in each response
+(`parseQuickReferenceDescs()`), and uses those for display and for the code chips. This
+keeps the repo clear of licensed descriptor text while still showing the coder a readable
+description — the model already had to state it to do the work. (The same constraint is why
+`icd10cm_2026` is ICD-only: ICD-10-CM is public-domain CDC data; CPT is not.)
+
+---
+
+## What's verified vs. what isn't
+
+This project's credibility depends on being honest about that line.
+
+**Verified (measured on disk):**
+- The structural facts above — 98,186 codes, 74,719 billable, 11,125 X-placeholder
+  length-ladder gaps (100% ending in `X`), and the billable⟺leaf invariant holding with
+  zero exceptions — were measured directly against the `icd10cm_2026` collection in an
+  isolated read-only process.
+- The NCCI tables are populated: 2,633,389 PTP rows / 1,728,585 active, 15,162 MUE rows.
+- The drill-down UI (mixed row-list, picker collapse on both the laterality and encounter
+  axes, the longest-prefix parent rule across an X-placeholder gap, and the advisory-flag
+  gating) was exercised in-browser against a running instance.
+- The semantic cache's assertion-signature + role guard, and its near-miss logging, are in
+  the request path (`cache_lookup()` / `is_servable()`).
+
+**Not verified / explicit limits:**
+- **There is no measured coding-accuracy benchmark.** Nothing here claims a denial-rate
+  reduction or a code-assignment accuracy number, because none has been measured on a real
+  claim sample. The value proposition is the deterministic checks catching a known class of
+  error, not a headline accuracy figure.
+- The billability flags are only as current as the ingested FY2026 code set, and the NCCI
+  findings are the Medicare/Medicaid standard — commercial payers usually but do not
+  universally adopt NCCI edits, and some MUE values are unpublished. Findings should be read
+  as "likely per NCCI," not a guarantee for every payer.
+- One reload-path branch (rendering a *persisted* header flag on a reloaded saved case) has
+  been verified by code review but not yet exercised end-to-end in the browser.
+
+Development was tracked in a dated engineering log — decisions made, alternatives tried
+and rejected, open items carried forward — kept alongside the code but not published here.
+
+---
+
+## Screenshots
+
+> **[SCREENSHOT PLACEHOLDER — drill-down picker]**
+> `S72.90` expanded into its all-billable picker: one labeled row per encounter-type leaf
+> (`S72.90XA` … `S72.90XS`), each with a copy button, labeled from the full description.
+> This is also the longest-prefix parent rule in action — these leaves sit two characters
+> below `S72.90`, across the phantom `S7290X` rung that has no stored row of its own.
+
+> **[SCREENSHOT PLACEHOLDER — M16 mixed row-list]**
+> `M16` expanded into its 9 children: billable leaves (copy-only) interleaved with header
+> children that carry their own drill arrow for one level deeper.
+
+---
+
+## Setup and run
+
+Prerequisites: Python 3, and the packages in `requirements.txt`
+(`anthropic`, `flask`, `flask-cors`, `chromadb`, `sentence-transformers`, `python-dotenv`).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**API key.** The app loads environment variables from a `.env` file at startup; the
+Anthropic SDK reads the key from `ANTHROPIC_API_KEY`. Provide that variable however you
+prefer (a `.env` file or the process environment) — it is never committed (`.env` is
+gitignored).
+
+**Data the repo does not ship.** The large, machine-generated stores are gitignored
+(`scenarios.db`, `ncci.db`, `chromadb/`, `data/` (except the pseudo-negation lexicon, see
+below), `logs/`). On a fresh checkout they must
+be built or copied over before the app is useful:
+
+- `ingest.py` builds the `icd10cm_2026` ChromaDB collection from the CDC FY2026 order file
+  (`data/code-descriptions/icd10cm-order-2026.txt`, unzipped from the CDC distribution).
+- `ingest_ncci.py` builds `ncci.db` from the CMS NCCI PTP and MUE source files.
+- `scenario_cache` is populated as cases are saved through the running app (see
+  `cache_warmup.py` for seeding).
+- `data/pseudo_negation_lexicon.txt` (832 phrases, mined from the FY2026 ICD-10-CM long
+  descriptions) is tracked, unlike the rest of `data/` — it backs the semantic cache's
+  negation guard, and the test suite depends on it. `eval/mine_pseudo_negation.py`
+  regenerates it from the `icd10cm_2026` ChromaDB collection, so `ingest.py` must have run
+  first. If the file is absent, this does **not** crash the app and does not affect coding
+  correctness: `negation.py` guards the read with `os.path.exists()`, so a missing file
+  loads as an empty phrase set. The consequence is silent over-conservatism in the cache
+  only — with no lexicon, every scenario containing a `non-` compound word (e.g.
+  "nondisplaced", "non-pressure") fails the pseudo-negation check, forcing its assertion
+  signature to `UNPARSEABLE`, which makes the cache refuse to serve that query and fall
+  through to a live model call. Answers stay correct; the cache just stops helping for that
+  whole class of queries.
+
+**Run (development):**
+
+```bash
+python app.py     # serves on 0.0.0.0:5000 with Flask debug + auto-reload
+```
+
+In deployment it runs as a long-lived systemd service on the same port. Note that Flask's
+debug auto-reloader picks up source edits without a manual restart — but
+ChromaDB's similarity index is loaded **per-process** and does not hot-reload when a
+*different* process writes to the store. After an ingest or an out-of-process cache write,
+the running app keeps its stale index until it is restarted.
+
+---
+
+## Repository layout
+
+```
+app.py                 Flask app: routes, cache, RAG, prompt assembly, validation
+templates/index.html   Single-page UI (chat, code chips, drill-down, case library)
+negation.py            Assertion-signature / pseudo-negation logic for the cache guard
+ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
+ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)
+ingest_ncci.py         Build ncci.db (CMS NCCI source)
+cache_warmup.py        Seed the scenario cache
+generate_scenarios*.py Scenario generation for warmup/eval
+eval/                  Assertion-guard eval harness and fixtures
+```

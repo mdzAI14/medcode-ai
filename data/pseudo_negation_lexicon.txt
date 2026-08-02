@@ -1,0 +1,1957 @@
+# Pseudo-negation lexicon — mined from FY2026 ICD-10-CM tabular
+# 98,186 descriptions scanned, 832 distinct phrases found
+# Format: phrase | code_count
+#   example: CODE | description
+#   example: CODE | description
+
+nondisplaced | 5793
+  example: S12001 | Unspecified nondisplaced fracture of first cervical vertebra
+  example: S12001A | Unspecified nondisplaced fracture of first cervical vertebra, initial encounter for closed fracture
+nonunion | 3015
+  example: M8000XK | Age-related osteoporosis with current pathological fracture, unspecified site, subsequent encounter for fracture with nonunion
+  example: M80011K | Age-related osteoporosis with current pathological fracture, right shoulder, subsequent encounter for fracture with nonunion
+nontraffic | 1929
+  example: V010 | Pedestrian injured in collision with pedal cycle in nontraffic accident
+  example: V0100 | Pedestrian on foot injured in collision with pedal cycle in nontraffic accident
+without foreign body of | 1036
+  example: S0101 | Laceration without foreign body of scalp
+  example: S0101XA | Laceration without foreign body of scalp, initial encounter
+without damage to nail | 598
+  example: S600 | Contusion of finger without damage to nail
+  example: S6000 | Contusion of unspecified finger without damage to nail
+nonvenomous | 461
+  example: S0006 | Insect bite (nonvenomous) of scalp
+  example: S0006XA | Insect bite (nonvenomous) of scalp, initial encounter
+nonthermal | 386
+  example: S0002 | Blister (nonthermal) of scalp
+  example: S0002XA | Blister (nonthermal) of scalp, initial encounter
+nonmotor | 375
+  example: V06 | Pedestrian injured in collision with other nonmotor vehicle
+  example: V060 | Pedestrian injured in collision with other nonmotor vehicle in nontraffic accident
+non-pressure | 355
+  example: L97 | Non-pressure chronic ulcer of lower limb, not elsewhere classified
+  example: L971 | Non-pressure chronic ulcer of thigh
+nontraumatic | 348
+  example: I60 | Nontraumatic subarachnoid hemorrhage
+  example: I600 | Nontraumatic subarachnoid hemorrhage from carotid siphon and bifurcation
+noncollision | 308
+  example: V18 | Pedal cycle rider injured in noncollision transport accident
+  example: V180 | Pedal cycle driver injured in noncollision transport accident in nontraffic accident
+without penetration into peritoneal | 247
+  example: S311 | Open wound of abdominal wall without penetration into peritoneal cavity
+  example: S3110 | Unspecified open wound of abdominal wall without penetration into peritoneal cavity
+nonproliferative | 170
+  example: E0832 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy
+  example: E08321 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy with macular edema
+without penetration into thoracic | 158
+  example: S211 | Open wound of front wall of thorax without penetration into thoracic cavity
+  example: S2110 | Unspecified open wound of front wall of thorax without penetration into thoracic cavity
+without tophus tophi | 121
+  example: M1A00X0 | Idiopathic chronic gout, unspecified site, without tophus (tophi)
+  example: M1A0110 | Idiopathic chronic gout, right shoulder, without tophus (tophi)
+nonpowered | 108
+  example: V9006 | Drowning and submersion due to (nonpowered) inflatable craft overturning
+  example: V9006XA | Drowning and submersion due to (nonpowered) inflatable craft overturning, initial encounter
+without intraarticular extension of | 103
+  example: S5202 | Fracture of olecranon process without intraarticular extension of ulna
+  example: S52021 | Displaced fracture of olecranon process without intraarticular extension of right ulna
+without intracondylar extension of | 103
+  example: S7245 | Supracondylar fracture without intracondylar extension of lower end of femur
+  example: S72451 | Displaced supracondylar fracture without intracondylar extension of lower end of right femur
+without intercondylar fracture of | 98
+  example: S4241 | Simple supracondylar fracture without intercondylar fracture of humerus
+  example: S42411 | Displaced simple supracondylar fracture without intercondylar fracture of right humerus
+without loss of consciousness | 80
+  example: S060X0 | Concussion without loss of consciousness
+  example: S060X0A | Concussion without loss of consciousness, initial encounter
+without evidence of necrosis | 76
+  example: L97105 | Non-pressure chronic ulcer of unspecified thigh with muscle involvement without evidence of necrosis
+  example: L97106 | Non-pressure chronic ulcer of unspecified thigh with bone involvement without evidence of necrosis
+without return to pre | 76
+  example: S061X6 | Traumatic cerebral edema with loss of consciousness greater than 24 hours without return to pre-existing conscious level with patient surviving
+  example: S061X6A | Traumatic cerebral edema with loss of consciousness greater than 24 hours without return to pre-existing conscious level with patient surviving, initial encounter
+without foreign body right | 72
+  example: S0501 | Injury of conjunctiva and corneal abrasion without foreign body, right eye
+  example: S0501XA | Injury of conjunctiva and corneal abrasion without foreign body, right eye, initial encounter
+without foreign body left | 72
+  example: S0502 | Injury of conjunctiva and corneal abrasion without foreign body, left eye
+  example: S0502XA | Injury of conjunctiva and corneal abrasion without foreign body, left eye, initial encounter
+history of malignant neoplasm of | 70
+  example: Z800 | Family history of malignant neoplasm of digestive organs
+  example: Z801 | Family history of malignant neoplasm of trachea, bronchus and lung
+without foreign body unspecified | 68
+  example: S0500 | Injury of conjunctiva and corneal abrasion without foreign body, unspecified eye
+  example: S0500XA | Injury of conjunctiva and corneal abrasion without foreign body, unspecified eye, initial encounter
+nonautologous | 54
+  example: I2573 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with angina pectoris
+  example: I25730 | Atherosclerosis of nonautologous biological coronary artery bypass graft(s) with unstable angina pectoris
+nonopioid | 52
+  example: T39 | Poisoning by, adverse effect of and underdosing of nonopioid analgesics, antipyretics and antirheumatics
+  example: T398 | Poisoning by, adverse effect of and underdosing of other nonopioid analgesics and antipyretics, not elsewhere classified
+non-dominant | 48
+  example: I69033 | Monoplegia of upper limb following nontraumatic subarachnoid hemorrhage affecting right non-dominant side
+  example: I69034 | Monoplegia of upper limb following nontraumatic subarachnoid hemorrhage affecting left non-dominant side
+nonbiological | 48
+  example: I706 | Atherosclerosis of nonbiological bypass graft(s) of the extremities
+  example: I7060 | Unspecified atherosclerosis of nonbiological bypass graft(s) of the extremities
+nonmagnetic | 37
+  example: H447 | Retained (old) intraocular foreign body, nonmagnetic
+  example: H4470 | Unspecified retained (old) intraocular foreign body, nonmagnetic
+without organ or systems | 32
+  example: M057 | Rheumatoid arthritis with rheumatoid factor without organ or systems involvement
+  example: M0570 | Rheumatoid arthritis with rheumatoid factor of unspecified site without organ or systems involvement
+noninfective | 30
+  example: H605 | Acute noninfective otitis externa
+  example: H6050 | Unspecified acute noninfective otitis externa
+without status epilepticus | 28
+  example: G40009 | Localization-related (focal) (partial) idiopathic epilepsy and epileptic syndromes with seizures of localized onset, not intractable, without status epilepticus
+  example: G40019 | Localization-related (focal) (partial) idiopathic epilepsy and epileptic syndromes with seizures of localized onset, intractable, without status epilepticus
+without bleeding | 28
+  example: I8500 | Esophageal varices without bleeding
+  example: I8510 | Secondary esophageal varices without bleeding
+noncompliance | 28
+  example: Z911 | Patient's noncompliance with medical treatment and regimen
+  example: Z9111 | Patient's noncompliance with dietary regimen
+non-hodgkin | 26
+  example: C85 | Other specified and unspecified types of non-Hodgkin lymphoma
+  example: C858 | Other specified types of non-Hodgkin lymphoma
+nonrheumatic | 26
+  example: I34 | Nonrheumatic mitral valve disorders
+  example: I340 | Nonrheumatic mitral (valve) insufficiency
+nonsteroidal | 26
+  example: T393 | Poisoning by, adverse effect of and underdosing of other nonsteroidal anti-inflammatory drugs [NSAID]
+  example: T3939 | Poisoning by, adverse effect of and underdosing of other nonsteroidal anti-inflammatory drugs [NSAID]
+non-follicular | 25
+  example: C83 | Non-follicular lymphoma
+  example: C838 | Other non-follicular lymphoma
+without macular edema | 25
+  example: E08319 | Diabetes mellitus due to underlying condition with unspecified diabetic retinopathy without macular edema
+  example: E08329 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy without macular edema
+nonexudative | 25
+  example: H3531 | Nonexudative age-related macular degeneration
+  example: H35311 | Nonexudative age-related macular degeneration, right eye
+without a pertussis component | 25
+  example: T50A2 | Poisoning by, adverse effect of and underdosing of mixed bacterial vaccines without a pertussis component
+  example: T50A21 | Poisoning by mixed bacterial vaccines without a pertussis component, accidental (unintentional)
+non-magnetic | 25
+  example: W44E | Non-magnetic metal entering into or through a natural orifice
+  example: W44E0 | Non-magnetic metal object unspecified, entering into or through a natural orifice
+without obstruction | 24
+  example: J0410 | Acute tracheitis without obstruction
+  example: J0430 | Supraglottitis, unspecified, without obstruction
+without penetration into retroperitoneum | 24
+  example: S31000 | Unspecified open wound of lower back and pelvis without penetration into retroperitoneum
+  example: S31000A | Unspecified open wound of lower back and pelvis without penetration into retroperitoneum, initial encounter
+screening for malignant neoplasm | 23
+  example: Z120 | Encounter for screening for malignant neoplasm of stomach
+  example: Z121 | Encounter for screening for malignant neoplasm of intestinal tract
+nonsuppurative | 22
+  example: H65 | Nonsuppurative otitis media
+  example: H651 | Other acute nonsuppurative otitis media
+non-abo | 22
+  example: T80A | Non-ABO incompatibility reaction due to transfusion of blood or blood products
+  example: T80A0 | Non-ABO incompatibility reaction due to transfusion of blood or blood products, unspecified
+without complications | 21
+  example: B029 | Zoster without complications
+  example: B2710 | Cytomegaloviral mononucleosis without complications
+without perforation or abscess | 21
+  example: K35200 | Acute appendicitis with generalized peritonitis, without perforation or abscess
+  example: K571 | Diverticular disease of small intestine without perforation or abscess
+without mention of misadventure | 21
+  example: Y83 | Surgical operation and other surgical procedures as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+  example: Y830 | Surgical operation with transplant of whole organ as the cause of abnormal reaction of the patient, or of later complication, without mention of misadventure at the time of the procedure
+without macular edema right | 20
+  example: E083291 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy without macular edema, right eye
+  example: E083391 | Diabetes mellitus due to underlying condition with moderate nonproliferative diabetic retinopathy without macular edema, right eye
+without macular edema left | 20
+  example: E083292 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy without macular edema, left eye
+  example: E083392 | Diabetes mellitus due to underlying condition with moderate nonproliferative diabetic retinopathy without macular edema, left eye
+without macular edema bilateral | 20
+  example: E083293 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy without macular edema, bilateral
+  example: E083393 | Diabetes mellitus due to underlying condition with moderate nonproliferative diabetic retinopathy without macular edema, bilateral
+without macular edema unspecified | 20
+  example: E083299 | Diabetes mellitus due to underlying condition with mild nonproliferative diabetic retinopathy without macular edema, unspecified eye
+  example: E083399 | Diabetes mellitus due to underlying condition with moderate nonproliferative diabetic retinopathy without macular edema, unspecified eye
+without status migrainosus | 20
+  example: G43009 | Migraine without aura, not intractable, without status migrainosus
+  example: G43019 | Migraine without aura, intractable, without status migrainosus
+noninflammatory | 20
+  example: I313 | Pericardial effusion (noninflammatory)
+  example: I3139 | Other pericardial effusion (noninflammatory)
+non-institutional | 20
+  example: Y920 | Non-institutional (private) residence as the place of occurrence of the external cause
+  example: Y9200 | Unspecified non-institutional (private) residence as the place of occurrence of the external cause
+without obstruction or gangrene | 19
+  example: K402 | Bilateral inguinal hernia, without obstruction or gangrene
+  example: K4020 | Bilateral inguinal hernia, without obstruction or gangrene, not specified as recurrent
+nonmotorized | 18
+  example: V0014 | Scooter (nonmotorized) accident
+  example: V00141 | Fall from scooter (nonmotorized)
+without gangrene | 17
+  example: E0851 | Diabetes mellitus due to underlying condition with diabetic peripheral angiopathy without gangrene
+  example: E0951 | Drug or chemical induced diabetes mellitus with diabetic peripheral angiopathy without gangrene
+without coma | 16
+  example: E0810 | Diabetes mellitus due to underlying condition with ketoacidosis without coma
+  example: E08649 | Diabetes mellitus due to underlying condition with hypoglycemia without coma
+nonspecific | 16
+  example: I300 | Acute nonspecific idiopathic pericarditis
+  example: I454 | Nonspecific intraventricular block
+family history of malignant neoplasm of | 15
+  example: Z800 | Family history of malignant neoplasm of digestive organs
+  example: Z801 | Family history of malignant neoplasm of trachea, bronchus and lung
+nonsurgical | 14
+  example: Y701 | Therapeutic (nonsurgical) and rehabilitative anesthesiology devices associated with adverse incidents
+  example: Y711 | Therapeutic (nonsurgical) and rehabilitative cardiovascular devices associated with adverse incidents
+absence atresia and stenosis | 13
+  example: Q41 | Congenital absence, atresia and stenosis of small intestine
+  example: Q410 | Congenital absence, atresia and stenosis of duodenum
+without prolapse or loss | 13
+  example: S053 | Ocular laceration without prolapse or loss of intraocular tissue
+  example: S0530 | Ocular laceration without prolapse or loss of intraocular tissue, unspecified eye
+non-moving | 13
+  example: W05 | Fall from non-moving wheelchair, nonmotorized scooter and motorized mobility scooter
+  example: W050 | Fall from non-moving wheelchair
+without complication | 12
+  example: B019 | Varicella without complication
+  example: B059 | Measles without complication
+without behavioral disturbance psychotic | 12
+  example: F0150 | Vascular dementia, unspecified severity, without behavioral disturbance, psychotic disturbance, mood disturbance, and anxiety
+  example: F01A0 | Vascular dementia, mild, without behavioral disturbance, psychotic disturbance, mood disturbance, and anxiety
+nondominant | 12
+  example: G8103 | Flaccid hemiplegia affecting right nondominant side
+  example: G8104 | Flaccid hemiplegia affecting left nondominant side
+without rupture | 12
+  example: I712 | Thoracic aortic aneurysm, without rupture
+  example: I7121 | Aneurysm of the ascending aorta, without rupture
+without hemorrhage or perforation | 12
+  example: K253 | Acute gastric ulcer without hemorrhage or perforation
+  example: K257 | Chronic gastric ulcer without hemorrhage or perforation
+none | 12
+  example: R40221 | Coma scale, best verbal response, none
+  example: R402210 | Coma scale, best verbal response, none, unspecified time
+nonmedicinal | 12
+  example: R826 | Abnormal urine levels of substances chiefly nonmedicinal as to source
+  example: R833 | Abnormal level of substances chiefly nonmedicinal as to source in cerebrospinal fluid
+non-in-line | 12
+  example: V00121 | Fall from non-in-line roller-skates
+  example: V00121A | Fall from non-in-line roller-skates, initial encounter
+without falling due to | 12
+  example: W1841 | Slipping, tripping and stumbling without falling due to stepping on object
+  example: W1841XA | Slipping, tripping and stumbling without falling due to stepping on object, initial encounter
+history of other diseases of | 12
+  example: Z8269 | Family history of other diseases of the musculoskeletal system and connective tissue
+  example: Z836 | Family history of other diseases of the respiratory system
+non-radiographic | 11
+  example: M45A | Non-radiographic axial spondyloarthritis
+  example: M45A0 | Non-radiographic axial spondyloarthritis of unspecified sites in spine
+without intrauterine pregnancy | 11
+  example: O0000 | Abdominal pregnancy without intrauterine pregnancy
+  example: O0010 | Tubal pregnancy without intrauterine pregnancy
+without myelopathy or radiculopathy | 10
+  example: M4781 | Spondylosis without myelopathy or radiculopathy
+  example: M47811 | Spondylosis without myelopathy or radiculopathy, occipito-atlanto-axial region
+screening of mother | 10
+  example: O28 | Abnormal findings on antenatal screening of mother
+  example: O280 | Abnormal hematological finding on antenatal screening of mother
+nondisjunction | 10
+  example: Q900 | Trisomy 21, nonmosaicism (meiotic nondisjunction)
+  example: Q901 | Trisomy 21, mosaicism (mitotic nondisjunction)
+without hemopericardium | 10
+  example: S261 | Injury of heart without hemopericardium
+  example: S2610 | Unspecified injury of heart without hemopericardium
+history of diseases of the | 10
+  example: Z832 | Family history of diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism
+  example: Z837 | Family history of diseases of the digestive system
+history of in situ neoplasm | 10
+  example: Z8600 | Personal history of in-situ neoplasm
+  example: Z86000 | Personal history of in-situ neoplasm of breast
+history of corrected congenital malformations | 10
+  example: Z877 | Personal history of (corrected) congenital malformations
+  example: Z8771 | Personal history of (corrected) congenital malformations of genitourinary system
+without spontaneous rupture of | 9
+  example: H6600 | Acute suppurative otitis media without spontaneous rupture of ear drum
+  example: H66001 | Acute suppurative otitis media without spontaneous rupture of ear drum, right ear
+nonmotor-vehicle | 9
+  example: V89 | Motor- or nonmotor-vehicle accident, type of vehicle unspecified
+  example: V891 | Person injured in unspecified nonmotor-vehicle accident, nontraffic
+non-organic | 9
+  example: W44G | Other non-organic objects entering into or through a natural orifice
+  example: W44G0 | Other non-organic objects unspecified, entering into or through a natural orifice
+without abnormal findings | 9
+  example: Z0000 | Encounter for general adult medical examination without abnormal findings
+  example: Z00129 | Encounter for routine child health examination without abnormal findings
+noncomitancies | 8
+  example: H5004 | Monocular esotropia with other noncomitancies
+  example: H50041 | Monocular esotropia with other noncomitancies, right eye
+without acute cor pulmonale | 8
+  example: I269 | Pulmonary embolism without acute cor pulmonale
+  example: I2690 | Septic pulmonary embolism without acute cor pulmonale
+without hemorrhage | 8
+  example: K5520 | Angiodysplasia of colon without hemorrhage
+  example: O440 | Complete placenta previa NOS or without hemorrhage
+nonionizing | 8
+  example: L57 | Skin changes due to chronic exposure to nonionizing radiation
+  example: L578 | Other skin changes due to chronic exposure to nonionizing radiation
+without rheumatoid factor unspecified | 8
+  example: M0600 | Rheumatoid arthritis without rheumatoid factor, unspecified site
+  example: M06019 | Rheumatoid arthritis without rheumatoid factor, unspecified shoulder
+history of in utero procedure | 8
+  example: O0982 | Supervision of pregnancy with history of in utero procedure during previous pregnancy
+  example: O09821 | Supervision of pregnancy with history of in utero procedure during previous pregnancy, first trimester
+nonpurulent | 8
+  example: O912 | Nonpurulent mastitis associated with pregnancy, the puerperium and lactation
+  example: O9121 | Nonpurulent mastitis associated with pregnancy
+screening | 8
+  example: P09 | Abnormal findings on neonatal screening
+  example: P096 | Abnormal findings on neonatal hearing screening
+without hemopericardium initial encounter | 8
+  example: S2610XA | Unspecified injury of heart without hemopericardium, initial encounter
+  example: S2611XA | Contusion of heart without hemopericardium, initial encounter
+without hemopericardium subsequent encounter | 8
+  example: S2610XD | Unspecified injury of heart without hemopericardium, subsequent encounter
+  example: S2611XD | Contusion of heart without hemopericardium, subsequent encounter
+without hemopericardium sequela | 8
+  example: S2610XS | Unspecified injury of heart without hemopericardium, sequela
+  example: S2611XS | Contusion of heart without hemopericardium, sequela
+nonpowered-aircraft | 8
+  example: V968 | Other nonpowered-aircraft accidents injuring occupant
+  example: V968XXA | Other nonpowered-aircraft accidents injuring occupant, initial encounter
+without subsequent striking against | 8
+  example: W010 | Fall on same level from slipping, tripping and stumbling without subsequent striking against object
+  example: W010XXA | Fall on same level from slipping, tripping and stumbling without subsequent striking against object, initial encounter
+history of other malignant neoplasm | 8
+  example: Z85028 | Personal history of other malignant neoplasm of stomach
+  example: Z85038 | Personal history of other malignant neoplasm of large intestine
+without hepatic coma | 7
+  example: B159 | Hepatitis A without hepatic coma
+  example: B161 | Acute hepatitis B with delta-agent without hepatic coma
+without thyrotoxic crisis or | 7
+  example: E0500 | Thyrotoxicosis with diffuse goiter without thyrotoxic crisis or storm
+  example: E0510 | Thyrotoxicosis with toxic single thyroid nodule without thyrotoxic crisis or storm
+without abscess | 7
+  example: K3520 | Acute appendicitis with generalized peritonitis, without abscess
+  example: K35201 | Acute appendicitis with generalized peritonitis, with perforation, without abscess
+without rheumatoid factor right | 7
+  example: M06011 | Rheumatoid arthritis without rheumatoid factor, right shoulder
+  example: M06021 | Rheumatoid arthritis without rheumatoid factor, right elbow
+without rheumatoid factor left | 7
+  example: M06012 | Rheumatoid arthritis without rheumatoid factor, left shoulder
+  example: M06022 | Rheumatoid arthritis without rheumatoid factor, left elbow
+without hematuria | 7
+  example: N3000 | Acute cystitis without hematuria
+  example: N3010 | Interstitial cystitis (chronic) without hematuria
+without disruption of pelvic | 7
+  example: S3282 | Multiple fractures of pelvis without disruption of pelvic ring
+  example: S3282XA | Multiple fractures of pelvis without disruption of pelvic ring, initial encounter for closed fracture
+history of malignant carcinoid tumor | 7
+  example: Z85020 | Personal history of malignant carcinoid tumor of stomach
+  example: Z85030 | Personal history of malignant carcinoid tumor of large intestine
+without crisis | 6
+  example: D571 | Sickle-cell disease without crisis
+  example: D5720 | Sickle-cell/Hb-C disease without crisis
+nontoxic | 6
+  example: E04 | Other nontoxic goiter
+  example: E040 | Nontoxic diffuse goiter
+without aura not intractable | 6
+  example: G4300 | Migraine without aura, not intractable
+  example: G43001 | Migraine without aura, not intractable, with status migrainosus
+noninfectious | 6
+  example: H011 | Noninfectious dermatoses of eyelid
+  example: H2004 | Secondary noninfectious iridocyclitis
+without necrosis or infection | 6
+  example: K8500 | Idiopathic acute pancreatitis without necrosis or infection
+  example: K8510 | Biliary acute pancreatitis without necrosis or infection
+history of pre term labor | 6
+  example: O0921 | Supervision of pregnancy with history of pre-term labor
+  example: O09211 | Supervision of pregnancy with history of pre-term labor, first trimester
+absence of upper limb | 6
+  example: Q710 | Congenital complete absence of upper limb
+  example: Q7103 | Congenital complete absence of upper limb, bilateral
+without documented glasgow coma | 6
+  example: R40244 | Other coma, without documented Glasgow coma scale score, or with partial score reported
+  example: R402440 | Other coma, without documented Glasgow coma scale score, or with partial score reported, unspecified time
+non-parental | 6
+  example: Z6223 | Child in custody of non-parental relative
+  example: Z6283 | Non-parental relative or guardian-child conflict
+without pneumonia | 5
+  example: A3700 | Whooping cough due to Bordetella pertussis without pneumonia
+  example: A3710 | Whooping cough due to Bordetella parapertussis without pneumonia
+without psychotic features | 5
+  example: F311 | Bipolar disorder, current episode manic without psychotic features
+  example: F314 | Bipolar disorder, current episode depressed, severe, without psychotic features
+non-diabetic | 5
+  example: H352 | Other non-diabetic proliferative retinopathy
+  example: H3520 | Other non-diabetic proliferative retinopathy, unspecified eye
+nonflaccid | 5
+  example: H7382 | Atrophic nonflaccid tympanic membrane
+  example: H73821 | Atrophic nonflaccid tympanic membrane, right ear
+nonobliterative | 5
+  example: H800 | Otosclerosis involving oval window, nonobliterative
+  example: H8000 | Otosclerosis involving oval window, nonobliterative, unspecified ear
+without angina pectoris | 5
+  example: I2510 | Atherosclerotic heart disease of native coronary artery without angina pectoris
+  example: I2581 | Atherosclerosis of other coronary vessels without angina pectoris
+without respiratory symptoms | 5
+  example: P2400 | Meconium aspiration without respiratory symptoms
+  example: P2410 | Neonatal aspiration of (clear) amniotic fluid and mucus without respiratory symptoms
+absence of unspecified upper | 5
+  example: Q7100 | Congenital complete absence of unspecified upper limb
+  example: Q7110 | Congenital absence of unspecified upper arm and forearm with hand present
+absence of right upper | 5
+  example: Q7101 | Congenital complete absence of right upper limb
+  example: Q7111 | Congenital absence of right upper arm and forearm with hand present
+absence of left upper | 5
+  example: Q7102 | Congenital complete absence of left upper limb
+  example: Q7112 | Congenital absence of left upper arm and forearm with hand present
+absence of both forearm | 5
+  example: Q712 | Congenital absence of both forearm and hand
+  example: Q7120 | Congenital absence of both forearm and hand, unspecified upper limb
+absence of both lower | 5
+  example: Q722 | Congenital absence of both lower leg and foot
+  example: Q7220 | Congenital absence of both lower leg and foot, unspecified lower limb
+nonmosaicism | 5
+  example: Q900 | Trisomy 21, nonmosaicism (meiotic nondisjunction)
+  example: Q910 | Trisomy 18, nonmosaicism (meiotic nondisjunction)
+history of other specified conditions | 5
+  example: Z848 | Family history of other specified conditions
+  example: Z8489 | Family history of other specified conditions
+lymphoma alk negative lymph nodes | 4
+  example: C8471 | Anaplastic large cell lymphoma, ALK-negative, lymph nodes of head, face, and neck
+  example: C8474 | Anaplastic large cell lymphoma, ALK-negative, lymph nodes of axilla and upper limb
+nonketotic | 4
+  example: E0800 | Diabetes mellitus due to underlying condition with hyperosmolarity without nonketotic hyperglycemic-hyperosmolar coma (NKHHC)
+  example: E0900 | Drug or chemical induced diabetes mellitus with hyperosmolarity without nonketotic hyperglycemic-hyperosmolar coma (NKHHC)
+without nonketotic hyperglycemic hyperosmolar | 4
+  example: E0800 | Diabetes mellitus due to underlying condition with hyperosmolarity without nonketotic hyperglycemic-hyperosmolar coma (NKHHC)
+  example: E0900 | Drug or chemical induced diabetes mellitus with hyperosmolarity without nonketotic hyperglycemic-hyperosmolar coma (NKHHC)
+without detachment | 4
+  example: H333 | Retinal breaks without detachment
+  example: H3331 | Horseshoe tear of retina without detachment
+without subfoveal involvement | 4
+  example: H353113 | Nonexudative age-related macular degeneration, right eye, advanced atrophic without subfoveal involvement
+  example: H353123 | Nonexudative age-related macular degeneration, left eye, advanced atrophic without subfoveal involvement
+non-st elevation | 4
+  example: I214 | Non-ST elevation (NSTEMI) myocardial infarction
+  example: I22 | Subsequent ST elevation (STEMI) and non-ST elevation (NSTEMI) myocardial infarction
+without fistula | 4
+  example: J869 | Pyothorax without fistula
+  example: Q390 | Atresia of esophagus without fistula
+without dysplasia involving the | 4
+  example: K31A11 | Gastric intestinal metaplasia without dysplasia, involving the antrum
+  example: K31A12 | Gastric intestinal metaplasia without dysplasia, involving the body (corpus)
+without gangrene not specified | 4
+  example: K4000 | Bilateral inguinal hernia, with obstruction, without gangrene, not specified as recurrent
+  example: K4030 | Unilateral inguinal hernia, with obstruction, without gangrene, not specified as recurrent
+without gangrene recurrent | 4
+  example: K4001 | Bilateral inguinal hernia, with obstruction, without gangrene, recurrent
+  example: K4031 | Unilateral inguinal hernia, with obstruction, without gangrene, recurrent
+without hydrocephalus | 4
+  example: Q055 | Cervical spina bifida without hydrocephalus
+  example: Q056 | Thoracic spina bifida without hydrocephalus
+without foreign body | 4
+  example: S0151 | Laceration of lip and oral cavity without foreign body
+  example: S0153 | Puncture wound of lip and oral cavity without foreign body
+without foreign body epigastric | 4
+  example: S31132 | Puncture wound of abdominal wall without foreign body, epigastric region without penetration into peritoneal cavity
+  example: S31132A | Puncture wound of abdominal wall without foreign body, epigastric region without penetration into peritoneal cavity, initial encounter
+without foreign body periumbilic | 4
+  example: S31135 | Puncture wound of abdominal wall without foreign body, periumbilic region without penetration into peritoneal cavity
+  example: S31135A | Puncture wound of abdominal wall without foreign body, periumbilic region without penetration into peritoneal cavity, initial encounter
+nonfatal | 4
+  example: T751 | Unspecified effects of drowning and nonfatal submersion
+  example: T751XXA | Unspecified effects of drowning and nonfatal submersion, initial encounter
+non-recreational | 4
+  example: V9432 | Injury to rider of non-recreational watercraft being pulled behind other watercraft
+  example: V9432XA | Injury to rider of non-recreational watercraft being pulled behind other watercraft, initial encounter
+non-transport | 4
+  example: W73 | Other specified cause of accidental non-transport drowning and submersion
+  example: W73XXXA | Other specified cause of accidental non-transport drowning and submersion, initial encounter
+blood rh negative | 4
+  example: Z6711 | Type A blood, Rh negative
+  example: Z6721 | Type B blood, Rh negative
+family history of other diseases of | 4
+  example: Z8269 | Family history of other diseases of the musculoskeletal system and connective tissue
+  example: Z836 | Family history of other diseases of the respiratory system
+history of other specified corrected | 4
+  example: Z87718 | Personal history of other specified (corrected) congenital malformations of genitourinary system
+  example: Z87728 | Personal history of other specified (corrected) congenital malformations of nervous system and sense organs
+without heart involvement | 3
+  example: B571 | Acute Chagas' disease without heart involvement
+  example: I00 | Rheumatic fever without heart involvement
+nonpsychotic | 3
+  example: F48 | Other nonpsychotic mental disorders
+  example: F488 | Other specified nonpsychotic mental disorders
+nonpyogenic | 3
+  example: G030 | Nonpyogenic meningitis
+  example: I636 | Cerebral infarction due to cerebral venous thrombosis, nonpyogenic
+absence epileptic syndrome not | 3
+  example: G40A0 | Absence epileptic syndrome, not intractable
+  example: G40A01 | Absence epileptic syndrome, not intractable, with status epilepticus
+absence epileptic syndrome intractable | 3
+  example: G40A1 | Absence epileptic syndrome, intractable
+  example: G40A11 | Absence epileptic syndrome, intractable, with status epilepticus
+without cerebral infarction not | 3
+  example: G4350 | Persistent migraine aura without cerebral infarction, not intractable
+  example: G43501 | Persistent migraine aura without cerebral infarction, not intractable, with status migrainosus
+without cerebral infarction intractable | 3
+  example: G4351 | Persistent migraine aura without cerebral infarction, intractable
+  example: G43511 | Persistent migraine aura without cerebral infarction, intractable, with status migrainosus
+without rupture unspecified | 3
+  example: I7120 | Thoracic aortic aneurysm, without rupture, unspecified
+  example: I7140 | Abdominal aortic aneurysm, without rupture, unspecified
+without ascites | 3
+  example: K7010 | Alcoholic hepatitis without ascites
+  example: K7030 | Alcoholic cirrhosis of liver without ascites
+without cholangitis or cholecystitis | 3
+  example: K805 | Calculus of bile duct without cholangitis or cholecystitis
+  example: K8050 | Calculus of bile duct without cholangitis or cholecystitis without obstruction
+nonscarring | 3
+  example: L65 | Other nonscarring hair loss
+  example: L658 | Other specified nonscarring hair loss
+without myopathy | 3
+  example: M3303 | Juvenile dermatomyositis without myopathy
+  example: M3313 | Other dermatomyositis without myopathy
+without current pathological fracture | 3
+  example: M81 | Osteoporosis without current pathological fracture
+  example: M810 | Age-related osteoporosis without current pathological fracture
+without hemorrhage unspecified trimester | 3
+  example: O4400 | Complete placenta previa NOS or without hemorrhage, unspecified trimester
+  example: O4420 | Partial placenta previa NOS or without hemorrhage, unspecified trimester
+without hemorrhage first trimester | 3
+  example: O4401 | Complete placenta previa NOS or without hemorrhage, first trimester
+  example: O4421 | Partial placenta previa NOS or without hemorrhage, first trimester
+without hemorrhage second trimester | 3
+  example: O4402 | Complete placenta previa NOS or without hemorrhage, second trimester
+  example: O4422 | Partial placenta previa NOS or without hemorrhage, second trimester
+without hemorrhage third trimester | 3
+  example: O4403 | Complete placenta previa NOS or without hemorrhage, third trimester
+  example: O4423 | Partial placenta previa NOS or without hemorrhage, third trimester
+screening unspecified | 3
+  example: P099 | Abnormal findings on neonatal screening, unspecified
+  example: Z139 | Encounter for screening, unspecified
+absence and aplasia of | 3
+  example: Q2541 | Absence and aplasia of aorta
+  example: Q550 | Absence and aplasia of testis
+absence of hand and | 3
+  example: Q713 | Congenital absence of hand and finger
+  example: Q7133 | Congenital absence of hand and finger, bilateral
+non-infectious | 3
+  example: R651 | Systemic inflammatory response syndrome (SIRS) of non-infectious origin
+  example: R6510 | Systemic inflammatory response syndrome (SIRS) of non-infectious origin without acute organ dysfunction
+non-binary | 3
+  example: Y0705 | Non-binary partner, perpetrator of maltreatment and neglect
+  example: Y07050 | Non-binary partner, current, perpetrator of maltreatment and neglect
+non-family | 3
+  example: Y075 | Non-family member, perpetrator of maltreatment and neglect
+  example: Y0750 | Unspecified non-family member, perpetrator of maltreatment and neglect
+receptor 2 negative status | 3
+  example: Z1732 | Human epidermal growth factor receptor 2 negative status
+  example: Z17411 | Hormone receptor positive with human epidermal growth factor receptor 2 negative status
+absence of family member | 3
+  example: Z633 | Absence of family member
+  example: Z6331 | Absence of family member due to military deployment
+history of other malignant neoplasms | 3
+  example: Z807 | Family history of other malignant neoplasms of lymphoid, hematopoietic and related tissues
+  example: Z857 | Personal history of other malignant neoplasms of lymphoid, hematopoietic and related tissues
+family history of diseases of the | 3
+  example: Z832 | Family history of diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism
+  example: Z837 | Family history of diseases of the digestive system
+history of other endocrine nutritional | 3
+  example: Z834 | Family history of other endocrine, nutritional and metabolic diseases
+  example: Z8349 | Family history of other endocrine, nutritional and metabolic diseases
+history of other corrected congenital | 3
+  example: Z87763 | Personal history of other (corrected) congenital abdominal wall malformations
+  example: Z8779 | Personal history of other (corrected) congenital malformations
+absence of pancreas | 3
+  example: Z9041 | Acquired absence of pancreas
+  example: Z90410 | Acquired total absence of pancreas
+nonautoimmune | 2
+  example: D592 | Drug-induced nonautoimmune hemolytic anemia
+  example: D594 | Other nonautoimmune hemolytic anemias
+nonfamilial | 2
+  example: D801 | Nonfamilial hypogammaglobulinemia
+  example: G242 | Idiopathic nonfamilial dystonia
+without psychotic symptoms | 2
+  example: F301 | Manic episode without psychotic symptoms
+  example: F3013 | Manic episode, severe, without psychotic symptoms
+non-psychoactive | 2
+  example: F55 | Abuse of non-psychoactive substances
+  example: F558 | Abuse of other non-psychoactive substances
+without mention of fluctuations | 2
+  example: G20A1 | Parkinson's disease without dyskinesia, without mention of fluctuations
+  example: G20B1 | Parkinson's disease with dyskinesia, without mention of fluctuations
+non-active | 2
+  example: G35B2 | Non-active primary progressive multiple sclerosis
+  example: G35C2 | Non-active secondary progressive multiple sclerosis
+without aura | 2
+  example: G430 | Migraine without aura
+  example: G437 | Chronic migraine without aura
+without aura intractable | 2
+  example: G4301 | Migraine without aura, intractable
+  example: G4371 | Chronic migraine without aura, intractable
+without aura intractable with | 2
+  example: G43011 | Migraine without aura, intractable, with status migrainosus
+  example: G43711 | Chronic migraine without aura, intractable, with status migrainosus
+without aura intractable without | 2
+  example: G43019 | Migraine without aura, intractable, without status migrainosus
+  example: G43719 | Chronic migraine without aura, intractable, without status migrainosus
+nonobstructive | 2
+  example: G4734 | Idiopathic sleep related nonobstructive alveolar hypoventilation
+  example: N110 | Nonobstructive reflux-associated chronic pyelonephritis
+without cataplexy | 2
+  example: G47419 | Narcolepsy without cataplexy
+  example: G47429 | Narcolepsy in conditions classified elsewhere without cataplexy
+without detachment right eye | 2
+  example: H33311 | Horseshoe tear of retina without detachment, right eye
+  example: H33331 | Multiple defects of retina without detachment, right eye
+without detachment left eye | 2
+  example: H33312 | Horseshoe tear of retina without detachment, left eye
+  example: H33332 | Multiple defects of retina without detachment, left eye
+without detachment bilateral | 2
+  example: H33313 | Horseshoe tear of retina without detachment, bilateral
+  example: H33333 | Multiple defects of retina without detachment, bilateral
+without detachment unspecified eye | 2
+  example: H33319 | Horseshoe tear of retina without detachment, unspecified eye
+  example: H33339 | Multiple defects of retina without detachment, unspecified eye
+without heart failure | 2
+  example: I119 | Hypertensive heart disease without heart failure
+  example: I131 | Hypertensive heart and chronic kidney disease without heart failure
+without heart failure with | 2
+  example: I1310 | Hypertensive heart and chronic kidney disease without heart failure, with stage 1 through stage 4 chronic kidney disease, or unspecified chronic kidney disease
+  example: I1311 | Hypertensive heart and chronic kidney disease without heart failure, with stage 5 chronic kidney disease, or end stage renal disease
+nonruptured | 2
+  example: I670 | Dissection of cerebral arteries, nonruptured
+  example: I671 | Cerebral aneurysm, nonruptured
+non-neoplastic | 2
+  example: I781 | Nevus, non-neoplastic
+  example: Q825 | Congenital non-neoplastic nevus
+without complications of right | 2
+  example: I87001 | Postthrombotic syndrome without complications of right lower extremity
+  example: I87301 | Chronic venous hypertension (idiopathic) without complications of right lower extremity
+without complications of left | 2
+  example: I87002 | Postthrombotic syndrome without complications of left lower extremity
+  example: I87302 | Chronic venous hypertension (idiopathic) without complications of left lower extremity
+without complications of bilateral | 2
+  example: I87003 | Postthrombotic syndrome without complications of bilateral lower extremity
+  example: I87303 | Chronic venous hypertension (idiopathic) without complications of bilateral lower extremity
+without complications of unspecified | 2
+  example: I87009 | Postthrombotic syndrome without complications of unspecified extremity
+  example: I87309 | Chronic venous hypertension (idiopathic) without complications of unspecified lower extremity
+other gram negative bacteria | 2
+  example: J156 | Pneumonia due to other Gram-negative bacteria
+  example: J1569 | Pneumonia due to other Gram-negative bacteria
+non-plaque | 2
+  example: K0501 | Acute gingivitis, non-plaque induced
+  example: K0511 | Chronic gingivitis, non-plaque induced
+without dysplasia | 2
+  example: K2270 | Barrett's esophagus without dysplasia
+  example: K31A1 | Gastric intestinal metaplasia without dysplasia
+without perforation or gangrene | 2
+  example: K3530 | Acute appendicitis with localized peritonitis, without perforation or gangrene
+  example: K35890 | Other acute appendicitis without perforation or gangrene
+without cholecystitis | 2
+  example: K802 | Calculus of gallbladder without cholecystitis
+  example: K807 | Calculus of gallbladder and bile duct without cholecystitis
+without cholecystitis without obstruction | 2
+  example: K8020 | Calculus of gallbladder without cholecystitis without obstruction
+  example: K8070 | Calculus of gallbladder and bile duct without cholecystitis without obstruction
+without cholecystitis with obstruction | 2
+  example: K8021 | Calculus of gallbladder without cholecystitis with obstruction
+  example: K8071 | Calculus of gallbladder and bile duct without cholecystitis with obstruction
+without mention of lumbar | 2
+  example: M51369 | Other intervertebral disc degeneration, lumbar region without mention of lumbar back pain or lower extremity pain
+  example: M51379 | Other intervertebral disc degeneration, lumbosacral region without mention of lumbar back pain or lower extremity pain
+without lower urinary tract | 2
+  example: N400 | Benign prostatic hyperplasia without lower urinary tract symptoms
+  example: N402 | Nodular prostate without lower urinary tract symptoms
+without significant proteinuria complicating | 2
+  example: O134 | Gestational [pregnancy-induced] hypertension without significant proteinuria, complicating childbirth
+  example: O135 | Gestational [pregnancy-induced] hypertension without significant proteinuria, complicating the puerperium
+without compression | 2
+  example: O6981 | Labor and delivery complicated by cord around neck, without compression
+  example: O6982 | Labor and delivery complicated by other cord entanglement, without compression
+without compression not applicable | 2
+  example: O6981X0 | Labor and delivery complicated by cord around neck, without compression, not applicable or unspecified
+  example: O6982X0 | Labor and delivery complicated by other cord entanglement, without compression, not applicable or unspecified
+without compression fetus 1 | 2
+  example: O6981X1 | Labor and delivery complicated by cord around neck, without compression, fetus 1
+  example: O6982X1 | Labor and delivery complicated by other cord entanglement, without compression, fetus 1
+without compression fetus 2 | 2
+  example: O6981X2 | Labor and delivery complicated by cord around neck, without compression, fetus 2
+  example: O6982X2 | Labor and delivery complicated by other cord entanglement, without compression, fetus 2
+without compression fetus 3 | 2
+  example: O6981X3 | Labor and delivery complicated by cord around neck, without compression, fetus 3
+  example: O6982X3 | Labor and delivery complicated by other cord entanglement, without compression, fetus 3
+without compression fetus 4 | 2
+  example: O6981X4 | Labor and delivery complicated by cord around neck, without compression, fetus 4
+  example: O6982X4 | Labor and delivery complicated by other cord entanglement, without compression, fetus 4
+without compression fetus 5 | 2
+  example: O6981X5 | Labor and delivery complicated by cord around neck, without compression, fetus 5
+  example: O6982X5 | Labor and delivery complicated by other cord entanglement, without compression, fetus 5
+without compression other fetus | 2
+  example: O6981X9 | Labor and delivery complicated by cord around neck, without compression, other fetus
+  example: O6982X9 | Labor and delivery complicated by other cord entanglement, without compression, other fetus
+absence of upper arm | 2
+  example: Q711 | Congenital absence of upper arm and forearm with hand present
+  example: Q7113 | Congenital absence of upper arm and forearm with hand present, bilateral
+absence of unspecified hand | 2
+  example: Q7130 | Congenital absence of unspecified hand and finger
+  example: Z89119 | Acquired absence of unspecified hand
+absence of right hand | 2
+  example: Q7131 | Congenital absence of right hand and finger
+  example: Z89111 | Acquired absence of right hand
+absence of left hand | 2
+  example: Q7132 | Congenital absence of left hand and finger
+  example: Z89112 | Acquired absence of left hand
+absence of lower limb | 2
+  example: Q720 | Congenital complete absence of lower limb
+  example: Q7203 | Congenital complete absence of lower limb, bilateral
+absence of thigh and | 2
+  example: Q721 | Congenital absence of thigh and lower leg with foot present
+  example: Q7213 | Congenital absence of thigh and lower leg with foot present, bilateral
+absence of foot and | 2
+  example: Q723 | Congenital absence of foot and toe(s)
+  example: Q7233 | Congenital absence of foot and toe(s), bilateral
+absence of unspecified foot | 2
+  example: Q7230 | Congenital absence of unspecified foot and toe(s)
+  example: Z89439 | Acquired absence of unspecified foot
+absence of right foot | 2
+  example: Q7231 | Congenital absence of right foot and toe(s)
+  example: Z89431 | Acquired absence of right foot
+absence of left foot | 2
+  example: Q7232 | Congenital absence of left foot and toe(s)
+  example: Z89432 | Acquired absence of left foot
+absent nipple | 2
+  example: Q830 | Congenital absence of breast with absent nipple
+  example: Q832 | Absent nipple
+non-palpable | 2
+  example: R3983 | Unilateral non-palpable testicle
+  example: R3984 | Bilateral non-palpable testicles
+nonsuicidal | 2
+  example: R4588 | Nonsuicidal self-harm
+  example: Z9152 | Personal history of nonsuicidal self-harm
+without active tuberculosis | 2
+  example: R7611 | Nonspecific reaction to tuberculin skin test without active tuberculosis
+  example: R7612 | Nonspecific reaction to cell mediated immunity measurement of gamma interferon antigen response without active tuberculosis
+without antecedent collision | 2
+  example: V817 | Occupant of railway train or railway vehicle injured in derailment without antecedent collision
+  example: V827 | Occupant of streetcar injured in derailment without antecedent collision
+without antecedent collision initial | 2
+  example: V817XXA | Occupant of railway train or railway vehicle injured in derailment without antecedent collision, initial encounter
+  example: V827XXA | Occupant of streetcar injured in derailment without antecedent collision, initial encounter
+without antecedent collision subsequent | 2
+  example: V817XXD | Occupant of railway train or railway vehicle injured in derailment without antecedent collision, subsequent encounter
+  example: V827XXD | Occupant of streetcar injured in derailment without antecedent collision, subsequent encounter
+without antecedent collision sequela | 2
+  example: V817XXS | Occupant of railway train or railway vehicle injured in derailment without antecedent collision, sequela
+  example: V827XXS | Occupant of streetcar injured in derailment without antecedent collision, sequela
+without accident to watercraft | 2
+  example: V92 | Drowning and submersion due to accident on board watercraft, without accident to watercraft
+  example: V93 | Other injury due to accident on board watercraft, without accident to watercraft
+without falling | 2
+  example: W184 | Slipping, tripping and stumbling without falling
+  example: W1849 | Other slipping, tripping and stumbling without falling
+nonadministration | 2
+  example: Y636 | Underdosing and nonadministration of necessary drug, medicament or biological substance
+  example: Y66 | Nonadministration of surgical and medical care
+without complaint suspected or | 2
+  example: Z00 | Encounter for general examination without complaint, suspected or reported diagnosis
+  example: Z01 | Encounter for other special examination without complaint, suspected or reported diagnosis
+screening for infectious and | 2
+  example: Z11 | Encounter for screening for infectious and parasitic diseases
+  example: Z119 | Encounter for screening for infectious and parasitic diseases, unspecified
+screening for other viral | 2
+  example: Z115 | Encounter for screening for other viral diseases
+  example: Z1159 | Encounter for screening for other viral diseases
+screening examination for mental | 2
+  example: Z133 | Encounter for screening examination for mental health and behavioral disorders
+  example: Z1330 | Encounter for screening examination for mental health and behavioral disorders, unspecified
+screening for genetic and | 2
+  example: Z137 | Encounter for screening for genetic and chromosomal anomalies
+  example: Z1379 | Encounter for other screening for genetic and chromosomal anomalies
+nonprocreative | 2
+  example: Z1371 | Encounter for nonprocreative screening for genetic disease carrier status
+  example: Z7183 | Encounter for nonprocreative genetic counseling
+hormone receptor negative with human | 2
+  example: Z17420 | Hormone receptor negative with human epidermal growth factor receptor 2 positive status
+  example: Z17421 | Hormone receptor negative with human epidermal growth factor receptor 2 negative status
+without known genetic familial | 2
+  example: Z4081 | Encounter for prophylactic surgery for removal of ovary(s) for persons without known genetic/familial risk factors
+  example: Z4082 | Encounter for prophylactic surgery for removal of fallopian tube(s) for persons without known genetic/familial risk factors
+non-relative | 2
+  example: Z6224 | Child in custody of non-relative guardian
+  example: Z62832 | Non-relative guardian-child conflict
+history of forced labor or | 2
+  example: Z62813 | Personal history of forced labor or sexual exploitation in childhood
+  example: Z9142 | Personal history of forced labor or sexual exploitation
+history of leukemia | 2
+  example: Z806 | Family history of leukemia
+  example: Z856 | Personal history of leukemia
+history of malignant neoplasm unspecified | 2
+  example: Z809 | Family history of malignant neoplasm, unspecified
+  example: Z859 | Personal history of malignant neoplasm, unspecified
+history of mental and behavioral | 2
+  example: Z81 | Family history of mental and behavioral disorders
+  example: Z865 | Personal history of mental and behavioral disorders
+history of other mental and | 2
+  example: Z818 | Family history of other mental and behavioral disorders
+  example: Z8659 | Personal history of other mental and behavioral disorders
+family history of ischemic heart disease | 2
+  example: Z824 | Family history of ischemic heart disease and other diseases of the circulatory system
+  example: Z8249 | Family history of ischemic heart disease and other diseases of the circulatory system
+history of ischemic heart disease | 2
+  example: Z824 | Family history of ischemic heart disease and other diseases of the circulatory system
+  example: Z8249 | Family history of ischemic heart disease and other diseases of the circulatory system
+history of other infectious and | 2
+  example: Z831 | Family history of other infectious and parasitic diseases
+  example: Z8619 | Personal history of other infectious and parasitic diseases
+family history of other endocrine nutritional | 2
+  example: Z834 | Family history of other endocrine, nutritional and metabolic diseases
+  example: Z8349 | Family history of other endocrine, nutritional and metabolic diseases
+history of other disorder of | 2
+  example: Z8343 | Family history of other disorder of lipoprotein metabolism and other lipidemias
+  example: Z83438 | Family history of other disorder of lipoprotein metabolism and other lipidemia
+family history of other disorder of | 2
+  example: Z8343 | Family history of other disorder of lipoprotein metabolism and other lipidemias
+  example: Z83438 | Family history of other disorder of lipoprotein metabolism and other lipidemia
+history of adenomatous and serrated | 2
+  example: Z83710 | Family history of adenomatous and serrated polyps
+  example: Z860101 | Personal history of adenomatous and serrated colon polyps
+history of hyperplastic colon polyps | 2
+  example: Z83711 | Family history of hyperplastic colon polyps
+  example: Z860102 | Personal history of hyperplastic colon polyps
+history of other colon polyps | 2
+  example: Z83718 | Family history of other colon polyps
+  example: Z860109 | Personal history of other colon polyps
+history of colon polyps unspecified | 2
+  example: Z83719 | Family history of colon polyps, unspecified
+  example: Z860100 | Personal history of colon polyps, unspecified
+family history of other specified conditions | 2
+  example: Z848 | Family history of other specified conditions
+  example: Z8489 | Family history of other specified conditions
+history of other healed physical | 2
+  example: Z8782 | Personal history of other (healed) physical injury and trauma
+  example: Z87828 | Personal history of other (healed) physical injury and trauma
+absence of other toe | 2
+  example: Z8942 | Acquired absence of other toe(s)
+  example: Z89429 | Acquired absence of other toe(s), unspecified side
+absence of leg below | 2
+  example: Z895 | Acquired absence of leg below knee
+  example: Z8951 | Acquired absence of leg below knee
+absence of right leg | 2
+  example: Z89511 | Acquired absence of right leg below knee
+  example: Z89611 | Acquired absence of right leg above knee
+absence of left leg | 2
+  example: Z89512 | Acquired absence of left leg below knee
+  example: Z89612 | Acquired absence of left leg above knee
+absence of unspecified leg | 2
+  example: Z89519 | Acquired absence of unspecified leg below knee
+  example: Z89619 | Acquired absence of unspecified leg above knee
+absence of leg above | 2
+  example: Z896 | Acquired absence of leg above knee
+  example: Z8961 | Acquired absence of leg above knee
+absence of other specified | 2
+  example: Z904 | Acquired absence of other specified parts of digestive tract
+  example: Z9049 | Acquired absence of other specified parts of digestive tract
+absence of other organs | 2
+  example: Z908 | Acquired absence of other organs
+  example: Z9089 | Acquired absence of other organs
+history of psychological trauma not | 2
+  example: Z914 | Personal history of psychological trauma, not elsewhere classified
+  example: Z9149 | Other personal history of psychological trauma, not elsewhere classified
+history of other medical treatment | 2
+  example: Z928 | Personal history of other medical treatment
+  example: Z9289 | Personal history of other medical treatment
+nondysenteric | 1
+  example: A062 | Amebic nondysenteric colitis
+other gram negative organisms | 1
+  example: A415 | Sepsis due to other Gram-negative organisms
+gram negative sepsis unspecified | 1
+  example: A4150 | Gram-negative sepsis, unspecified
+other gram negative sepsis | 1
+  example: A4159 | Other Gram-negative sepsis
+nonpneumonic | 1
+  example: A482 | Nonpneumonic Legionnaires' disease [Pontiac fever]
+without periurethral or accessory | 1
+  example: A540 | Gonococcal infection of lower genitourinary tract without periurethral or accessory gland abscess
+nonvenereal | 1
+  example: A65 | Nonvenereal syphilis
+nonparalytic | 1
+  example: A804 | Acute nonparalytic poliomyelitis
+without delta agent with | 1
+  example: B162 | Acute hepatitis B without delta-agent with hepatic coma
+without delta agent and | 1
+  example: B169 | Acute hepatitis B without delta-agent and without hepatic coma
+without delta agent | 1
+  example: B181 | Chronic viral hepatitis B without delta-agent
+without eye disease | 1
+  example: B731 | Onchocerciasis without eye disease
+without specification of site | 1
+  example: C80 | Malignant neoplasm without specification of site
+lymphoma alk negative | 1
+  example: C847 | Anaplastic large cell lymphoma, ALK-negative
+lymphoma alk negative unspecified site | 1
+  example: C8470 | Anaplastic large cell lymphoma, ALK-negative, unspecified site
+lymphoma alk negative intrathoracic lymph | 1
+  example: C8472 | Anaplastic large cell lymphoma, ALK-negative, intrathoracic lymph nodes
+lymphoma alk negative intra abdominal | 1
+  example: C8473 | Anaplastic large cell lymphoma, ALK-negative, intra-abdominal lymph nodes
+lymphoma alk negative intrapelvic lymph | 1
+  example: C8476 | Anaplastic large cell lymphoma, ALK-negative, intrapelvic lymph nodes
+lymphoma alk negative spleen | 1
+  example: C8477 | Anaplastic large cell lymphoma, ALK-negative, spleen
+lymphoma alk negative extranodal and | 1
+  example: C8479 | Anaplastic large cell lymphoma, ALK-negative, extranodal and solid organ sites
+lymphoma alk negative breast | 1
+  example: C847A | Anaplastic large cell lymphoma, ALK-negative, breast
+lymphoma alk negative in remission | 1
+  example: C847B | Anaplastic large cell lymphoma, ALK-negative, in remission
+bcr abl negative | 1
+  example: C922 | Atypical chronic myeloid leukemia, BCR/ABL-negative
+bcr abl negative not having | 1
+  example: C9220 | Atypical chronic myeloid leukemia, BCR/ABL-negative, not having achieved remission
+bcr abl negative in remission | 1
+  example: C9221 | Atypical chronic myeloid leukemia, BCR/ABL-negative, in remission
+bcr abl negative in relapse | 1
+  example: C9222 | Atypical chronic myeloid leukemia, BCR/ABL-negative, in relapse
+without ring sideroblasts so | 1
+  example: D460 | Refractory anemia without ring sideroblasts, so stated
+nonthrombocytopenic | 1
+  example: D692 | Other nonthrombocytopenic purpura
+non-immune | 1
+  example: D75821 | Non-immune heparin-induced thrombocytopenia
+without anemia | 1
+  example: D75A | Glucose-6-phosphate dehydrogenase (G6PD) deficiency without anemia
+without goiter | 1
+  example: E031 | Congenital hypothyroidism without goiter
+without complications in remission | 1
+  example: E11A | Type 2 diabetes mellitus without complications in remission
+nondiabetic | 1
+  example: E15 | Nondiabetic hypoglycemic coma
+tyrosinase negative oculocutaneous albinism | 1
+  example: E70320 | Tyrosinase negative oculocutaneous albinism
+non-ketotic | 1
+  example: E7251 | Non-ketotic hyperglycinemia
+without signs of inflammatory | 1
+  example: E790 | Hyperuricemia without signs of inflammatory arthritis and tophaceous disease
+non-neuropathic | 1
+  example: E850 | Non-neuropathic heredofamilial amyloidosis
+without behavioral disturbance | 1
+  example: F0670 | Mild neurocognitive disorder due to known physiological condition without behavioral disturbance
+without psychotic symptoms unspecified | 1
+  example: F3010 | Manic episode without psychotic symptoms, unspecified
+without psychotic symptoms mild | 1
+  example: F3011 | Manic episode without psychotic symptoms, mild
+without psychotic symptoms moderate | 1
+  example: F3012 | Manic episode without psychotic symptoms, moderate
+without psychotic features unspecified | 1
+  example: F3110 | Bipolar disorder, current episode manic without psychotic features, unspecified
+without psychotic features mild | 1
+  example: F3111 | Bipolar disorder, current episode manic without psychotic features, mild
+without psychotic features moderate | 1
+  example: F3112 | Bipolar disorder, current episode manic without psychotic features, moderate
+without psychotic features severe | 1
+  example: F3113 | Bipolar disorder, current episode manic without psychotic features, severe
+without panic disorder | 1
+  example: F4002 | Agoraphobia without panic disorder
+nonprogressive | 1
+  example: G110 | Congenital nonprogressive ataxia
+without dyskinesia | 1
+  example: G20A | Parkinson's disease without dyskinesia
+without dyskinesia without mention | 1
+  example: G20A1 | Parkinson's disease without dyskinesia, without mention of fluctuations
+without dyskinesia with fluctuations | 1
+  example: G20A2 | Parkinson's disease without dyskinesia, with fluctuations
+absence epileptic syndrome | 1
+  example: G40A | Absence epileptic syndrome
+without cerebral infarction | 1
+  example: G435 | Persistent migraine aura without cerebral infarction
+without long sleep time | 1
+  example: G4712 | Idiopathic hypersomnia without long sleep time
+without pain | 1
+  example: G547 | Phantom limb syndrome without pain
+without acute exacerbation | 1
+  example: G7000 | Myasthenia gravis without (acute) exacerbation
+nonembolic | 1
+  example: G9511 | Acute infarction of spinal cord (embolic) (nonembolic)
+without entropion | 1
+  example: H0205 | Trichiasis without entropion
+without entropion right upper | 1
+  example: H02051 | Trichiasis without entropion right upper eyelid
+without entropion right lower | 1
+  example: H02052 | Trichiasis without entropion right lower eyelid
+without entropion right eye | 1
+  example: H02053 | Trichiasis without entropion right eye, unspecified eyelid
+without entropion left upper | 1
+  example: H02054 | Trichiasis without entropion left upper eyelid
+without entropion left lower | 1
+  example: H02055 | Trichiasis without entropion left lower eyelid
+without entropion left eye | 1
+  example: H02056 | Trichiasis without entropion left eye, unspecified eyelid
+without entropion unspecified eye | 1
+  example: H02059 | Trichiasis without entropion unspecified eye, unspecified eyelid
+without conjunctivitis | 1
+  example: H161 | Other and unspecified superficial keratitis without conjunctivitis
+without glaucoma damage | 1
+  example: H4006 | Primary angle closure without glaucoma damage
+without glaucoma damage right | 1
+  example: H40061 | Primary angle closure without glaucoma damage, right eye
+without glaucoma damage left | 1
+  example: H40062 | Primary angle closure without glaucoma damage, left eye
+without glaucoma damage bilateral | 1
+  example: H40063 | Primary angle closure without glaucoma damage, bilateral
+without glaucoma damage unspecified | 1
+  example: H40069 | Primary angle closure without glaucoma damage, unspecified eye
+without fusion | 1
+  example: H5333 | Simultaneous visual perception without fusion
+without complications right ear | 1
+  example: H70001 | Acute mastoiditis without complications, right ear
+without complications left ear | 1
+  example: H70002 | Acute mastoiditis without complications, left ear
+without complications bilateral | 1
+  example: H70003 | Acute mastoiditis without complications, bilateral
+without complications unspecified ear | 1
+  example: H70009 | Acute mastoiditis without complications, unspecified ear
+nonspeaking | 1
+  example: H913 | Deaf nonspeaking, not elsewhere classified
+without hemopericardium as current | 1
+  example: I233 | Rupture of cardiac wall without hemopericardium as current complication following acute myocardial infarction
+non-traumatic | 1
+  example: I5A | Non-ischemic myocardial injury (non-traumatic)
+non-ischemic | 1
+  example: I5A | Non-ischemic myocardial injury (non-traumatic)
+non-specific | 1
+  example: J84113 | Idiopathic non-specific interstitial pneumonitis
+without asbestos | 1
+  example: J929 | Pleural plaque without asbestos
+nonthoracic | 1
+  example: J952 | Acute pulmonary insufficiency following nonthoracic surgery
+without sinus | 1
+  example: K047 | Periapical abscess without sinus
+without loss of material | 1
+  example: K08530 | Fractured dental restorative material without loss of material
+nonodontogenic | 1
+  example: K091 | Developmental (nonodontogenic) cysts of oral region
+without esophagitis | 1
+  example: K219 | Gastro-esophageal reflux disease without esophagitis
+without dysplasia involving multiple | 1
+  example: K31A15 | Gastric intestinal metaplasia without dysplasia, involving multiple sites
+without dysplasia unspecified site | 1
+  example: K31A19 | Gastric intestinal metaplasia without dysplasia, unspecified site
+without abscess unspecified as | 1
+  example: K35209 | Acute appendicitis with generalized peritonitis, without abscess, unspecified as to perforation
+without perforation with abscess | 1
+  example: K35210 | Acute appendicitis with generalized peritonitis, without perforation, with abscess
+without perforation | 1
+  example: K3531 | Acute appendicitis with localized peritonitis and gangrene, without perforation
+without perforation with gangrene | 1
+  example: K35891 | Other acute appendicitis without perforation, with gangrene
+without hernia | 1
+  example: K56 | Paralytic ileus and intestinal obstruction without hernia
+nonalcoholic | 1
+  example: K7581 | Nonalcoholic steatohepatitis (NASH)
+non-celiac | 1
+  example: K9041 | Non-celiac gluten sensitivity
+without colon in continuity | 1
+  example: K90822 | Short bowel syndrome without colon in continuity
+non-bullous | 1
+  example: L0101 | Non-bullous impetigo
+nonbullous | 1
+  example: L510 | Nonbullous erythema multiforme
+without rheumatoid factor | 1
+  example: M060 | Rheumatoid arthritis without rheumatoid factor
+without rheumatoid factor shoulder | 1
+  example: M0601 | Rheumatoid arthritis without rheumatoid factor, shoulder
+without rheumatoid factor elbow | 1
+  example: M0602 | Rheumatoid arthritis without rheumatoid factor, elbow
+without rheumatoid factor wrist | 1
+  example: M0603 | Rheumatoid arthritis without rheumatoid factor, wrist
+without rheumatoid factor hand | 1
+  example: M0604 | Rheumatoid arthritis without rheumatoid factor, hand
+without rheumatoid factor hip | 1
+  example: M0605 | Rheumatoid arthritis without rheumatoid factor, hip
+without rheumatoid factor knee | 1
+  example: M0606 | Rheumatoid arthritis without rheumatoid factor, knee
+without rheumatoid factor ankle | 1
+  example: M0607 | Rheumatoid arthritis without rheumatoid factor, ankle and foot
+without rheumatoid factor vertebrae | 1
+  example: M0608 | Rheumatoid arthritis without rheumatoid factor, vertebrae
+without rheumatoid factor multiple | 1
+  example: M0609 | Rheumatoid arthritis without rheumatoid factor, multiple sites
+without rheumatoid factor other | 1
+  example: M060A | Rheumatoid arthritis without rheumatoid factor, other specified site
+non-working | 1
+  example: M2656 | Non-working side interference
+without renal involvement | 1
+  example: M3130 | Wegener's granulomatosis without renal involvement
+without neurogenic claudication | 1
+  example: M48061 | Spinal stenosis, lumbar region without neurogenic claudication
+without hydronephrosis | 1
+  example: N135 | Crossing vessel and stricture of ureter without hydronephrosis
+without reflux nephropathy | 1
+  example: N1371 | Vesicoureteral-reflux without reflux nephropathy
+without hydroureter | 1
+  example: N1372 | Vesicoureteral-reflux with reflux nephropathy without hydroureter
+without hydroureter unilateral | 1
+  example: N13721 | Vesicoureteral-reflux with reflux nephropathy without hydroureter, unilateral
+without hydroureter bilateral | 1
+  example: N13722 | Vesicoureteral-reflux with reflux nephropathy without hydroureter, bilateral
+without hydroureter unspecified | 1
+  example: N13729 | Vesicoureteral-reflux with reflux nephropathy without hydroureter, unspecified
+without sensory awareness | 1
+  example: N3942 | Incontinence without sensory awareness
+without involvement of vagina | 1
+  example: N8041 | Endometriosis of rectovaginal septum without involvement of vagina
+absent scanty and | 1
+  example: N91 | Absent, scanty and rare menstruation
+nonhydatidiform | 1
+  example: O020 | Blighted ovum and nonhydatidiform mole
+history of infertility | 1
+  example: O090 | Supervision of pregnancy with history of infertility
+history of infertility unspecified trimester | 1
+  example: O0900 | Supervision of pregnancy with history of infertility, unspecified trimester
+history of infertility first trimester | 1
+  example: O0901 | Supervision of pregnancy with history of infertility, first trimester
+history of infertility second trimester | 1
+  example: O0902 | Supervision of pregnancy with history of infertility, second trimester
+history of infertility third trimester | 1
+  example: O0903 | Supervision of pregnancy with history of infertility, third trimester
+history of ectopic pregnancy | 1
+  example: O091 | Supervision of pregnancy with history of ectopic pregnancy
+history of ectopic pregnancy unspecified | 1
+  example: O0910 | Supervision of pregnancy with history of ectopic pregnancy, unspecified trimester
+history of ectopic pregnancy first | 1
+  example: O0911 | Supervision of pregnancy with history of ectopic pregnancy, first trimester
+history of ectopic pregnancy second | 1
+  example: O0912 | Supervision of pregnancy with history of ectopic pregnancy, second trimester
+history of ectopic pregnancy third | 1
+  example: O0913 | Supervision of pregnancy with history of ectopic pregnancy, third trimester
+history of molar pregnancy | 1
+  example: O09A | Supervision of pregnancy with history of molar pregnancy
+history of molar pregnancy unspecified | 1
+  example: O09A0 | Supervision of pregnancy with history of molar pregnancy, unspecified trimester
+history of molar pregnancy first | 1
+  example: O09A1 | Supervision of pregnancy with history of molar pregnancy, first trimester
+history of molar pregnancy second | 1
+  example: O09A2 | Supervision of pregnancy with history of molar pregnancy, second trimester
+history of molar pregnancy third | 1
+  example: O09A3 | Supervision of pregnancy with history of molar pregnancy, third trimester
+without hypertension | 1
+  example: O12 | Gestational [pregnancy-induced] edema and proteinuria without hypertension
+without significant proteinuria | 1
+  example: O13 | Gestational [pregnancy-induced] hypertension without significant proteinuria
+without significant proteinuria first | 1
+  example: O131 | Gestational [pregnancy-induced] hypertension without significant proteinuria, first trimester
+without significant proteinuria second | 1
+  example: O132 | Gestational [pregnancy-induced] hypertension without significant proteinuria, second trimester
+without significant proteinuria third | 1
+  example: O133 | Gestational [pregnancy-induced] hypertension without significant proteinuria, third trimester
+without significant proteinuria unspecified | 1
+  example: O139 | Gestational [pregnancy-induced] hypertension without significant proteinuria, unspecified trimester
+without delivery | 1
+  example: O600 | Preterm labor without delivery
+without delivery unspecified trimester | 1
+  example: O6000 | Preterm labor without delivery, unspecified trimester
+without delivery second trimester | 1
+  example: O6002 | Preterm labor without delivery, second trimester
+without delivery third trimester | 1
+  example: O6003 | Preterm labor without delivery, third trimester
+without indication | 1
+  example: O82 | Encounter for cesarean delivery without indication
+screening for inborn errors | 1
+  example: P091 | Abnormal findings on neonatal screening for inborn errors of metabolism
+screening for congenital endocrine | 1
+  example: P092 | Abnormal findings on neonatal screening for congenital endocrine disease
+screening for congenital hematologic | 1
+  example: P093 | Abnormal findings on neonatal screening for congenital hematologic disorders
+screening for cystic fibrosis | 1
+  example: P094 | Abnormal findings on neonatal screening for cystic fibrosis
+screening for critical congenital | 1
+  example: P095 | Abnormal findings on neonatal screening for critical congenital heart disease
+without respiratory distress syndrome | 1
+  example: P2811 | Resorption atelectasis without respiratory distress syndrome
+without calcium or magnesium | 1
+  example: P713 | Neonatal tetany without calcium or magnesium deficiency
+without spina bifida or | 1
+  example: Q0700 | Arnold-Chiari syndrome without spina bifida or hydrocephalus
+absence and agenesis of | 1
+  example: Q104 | Absence and agenesis of lacrimal apparatus
+absence of iris | 1
+  example: Q131 | Absence of iris
+absence of ear auricle | 1
+  example: Q160 | Congenital absence of (ear) auricle
+absence atresia and stricture | 1
+  example: Q161 | Congenital absence, atresia and stricture of auditory canal (external)
+absence of eustachian tube | 1
+  example: Q162 | Absence of eustachian tube
+absence and hypoplasia of | 1
+  example: Q270 | Congenital absence and hypoplasia of umbilical artery
+without atresia | 1
+  example: Q392 | Congenital tracheo-esophageal fistula without atresia
+absence of ovary | 1
+  example: Q500 | Congenital absence of ovary
+absence of ovary unilateral | 1
+  example: Q5001 | Congenital absence of ovary, unilateral
+absence of ovary bilateral | 1
+  example: Q5002 | Congenital absence of ovary, bilateral
+absence of vagina | 1
+  example: Q520 | Congenital absence of vagina
+nonobstructing | 1
+  example: Q52120 | Longitudinal vaginal septum, nonobstructing
+absence of vulva | 1
+  example: Q5271 | Congenital absence of vulva
+absence of bladder and | 1
+  example: Q645 | Congenital absence of bladder and urethra
+absence of unspecified lower | 1
+  example: Q7200 | Congenital complete absence of unspecified lower limb
+absence of right lower | 1
+  example: Q7201 | Congenital complete absence of right lower limb
+absence of left lower | 1
+  example: Q7202 | Congenital complete absence of left lower limb
+absence of unspecified thigh | 1
+  example: Q7210 | Congenital absence of unspecified thigh and lower leg with foot present
+absence of right thigh | 1
+  example: Q7211 | Congenital absence of right thigh and lower leg with foot present
+absence of left thigh | 1
+  example: Q7212 | Congenital absence of left thigh and lower leg with foot present
+absence of unspecified limb | 1
+  example: Q730 | Congenital absence of unspecified limb(s)
+absence of breast with | 1
+  example: Q830 | Congenital absence of breast with absent nipple
+nonmalignant | 1
+  example: Q850 | Neurofibromatosis (nonmalignant)
+absence and malformations of | 1
+  example: Q890 | Congenital absence and malformations of spleen
+without diagnosis | 1
+  example: R03 | Abnormal blood-pressure reading, without diagnosis
+without diagnosis of hypertension | 1
+  example: R030 | Elevated blood-pressure reading, without diagnosis of hypertension
+without nausea | 1
+  example: R1111 | Vomiting without nausea
+absent bowel sounds | 1
+  example: R1911 | Absent bowel sounds
+without blood | 1
+  example: R360 | Urethral discharge without blood
+nonhemolytic | 1
+  example: R5084 | Febrile nonhemolytic transfusion reaction
+without acute organ dysfunction | 1
+  example: R6510 | Systemic inflammatory response syndrome (SIRS) of non-infectious origin without acute organ dysfunction
+without septic shock | 1
+  example: R6520 | Severe sepsis without septic shock
+without fever | 1
+  example: R6883 | Chills (without fever)
+nonspecific elevation | 1
+  example: R740 | Nonspecific elevation of levels of transaminase and lactic acid dehydrogenase [LDH]
+without rheumatoid arthritis | 1
+  example: R7681 | Abnormal rheumatoid factor and anti-citrullinated protein antibody without rheumatoid arthritis
+without herniation | 1
+  example: S06A0 | Traumatic brain compression without herniation
+without herniation initial encounter | 1
+  example: S06A0XA | Traumatic brain compression without herniation, initial encounter
+without herniation subsequent encounter | 1
+  example: S06A0XD | Traumatic brain compression without herniation, subsequent encounter
+without herniation sequela | 1
+  example: S06A0XS | Traumatic brain compression without herniation, sequela
+without foreign body without | 1
+  example: S3113 | Puncture wound of abdominal wall without foreign body without penetration into peritoneal cavity
+non-in | 1
+  example: V0012 | Non-in- line roller-skate accident
+without falling unspecified | 1
+  example: W1840 | Slipping, tripping and stumbling without falling, unspecified
+without falling unspecified initial | 1
+  example: W1840XA | Slipping, tripping and stumbling without falling, unspecified, initial encounter
+without falling unspecified subsequent | 1
+  example: W1840XD | Slipping, tripping and stumbling without falling, unspecified, subsequent encounter
+without falling unspecified sequela | 1
+  example: W1840XS | Slipping, tripping and stumbling without falling, unspecified, sequela
+without falling initial encounter | 1
+  example: W1849XA | Other slipping, tripping and stumbling without falling, initial encounter
+without falling subsequent encounter | 1
+  example: W1849XD | Other slipping, tripping and stumbling without falling, subsequent encounter
+without falling sequela | 1
+  example: W1849XS | Other slipping, tripping and stumbling without falling, sequela
+nonprivate | 1
+  example: Y921 | Institutional (nonprivate) residence as the place of occurrence of the external cause
+non-running | 1
+  example: Y9357 | Activity, non-running track and field events
+screening without abnormal findings | 1
+  example: Z01020 | Encounter for examination of eyes and vision following failed vision screening without abnormal findings
+screening with abnormal findings | 1
+  example: Z01021 | Encounter for examination of eyes and vision following failed vision screening with abnormal findings
+screening for intestinal infectious | 1
+  example: Z110 | Encounter for screening for intestinal infectious diseases
+screening for respiratory tuberculosis | 1
+  example: Z111 | Encounter for screening for respiratory tuberculosis
+screening for other bacterial | 1
+  example: Z112 | Encounter for screening for other bacterial diseases
+screening for infections with | 1
+  example: Z113 | Encounter for screening for infections with a predominantly sexual mode of transmission
+screening for human immunodeficiency | 1
+  example: Z114 | Encounter for screening for human immunodeficiency virus [HIV]
+screening for human papillomavirus | 1
+  example: Z1151 | Encounter for screening for human papillomavirus (HPV)
+screening for covid 19 | 1
+  example: Z1152 | Encounter for screening for COVID-19
+screening for other protozoal | 1
+  example: Z116 | Encounter for screening for other protozoal diseases and helminthiases
+screening for other infectious | 1
+  example: Z118 | Encounter for screening for other infectious and parasitic diseases
+screening for malignant neoplasms | 1
+  example: Z12 | Encounter for screening for malignant neoplasms
+screening mammogram for malignant | 1
+  example: Z1231 | Encounter for screening mammogram for malignant neoplasm of breast
+screening for other diseases | 1
+  example: Z13 | Encounter for screening for other diseases and disorders
+screening for diseases of | 1
+  example: Z130 | Encounter for screening for diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism
+screening for diabetes mellitus | 1
+  example: Z131 | Encounter for screening for diabetes mellitus
+screening for nutritional metabolic | 1
+  example: Z132 | Encounter for screening for nutritional, metabolic and other endocrine disorders
+screening for nutritional disorder | 1
+  example: Z1321 | Encounter for screening for nutritional disorder
+screening for metabolic disorder | 1
+  example: Z1322 | Encounter for screening for metabolic disorder
+screening for lipoid disorders | 1
+  example: Z13220 | Encounter for screening for lipoid disorders
+screening for other metabolic | 1
+  example: Z13228 | Encounter for screening for other metabolic disorders
+screening for other suspected | 1
+  example: Z1329 | Encounter for screening for other suspected endocrine disorder
+screening for depression | 1
+  example: Z1331 | Encounter for screening for depression
+screening for maternal depression | 1
+  example: Z1332 | Encounter for screening for maternal depression
+screening examination for other | 1
+  example: Z1339 | Encounter for screening examination for other mental health and behavioral disorders
+screening for certain developmental | 1
+  example: Z134 | Encounter for screening for certain developmental disorders in childhood
+screening for unspecified developmental | 1
+  example: Z1340 | Encounter for screening for unspecified developmental delays
+screening for global developmental | 1
+  example: Z1342 | Encounter for screening for global developmental delays (milestones)
+screening for other developmental | 1
+  example: Z1349 | Encounter for screening for other developmental delays
+screening for eye and | 1
+  example: Z135 | Encounter for screening for eye and ear disorders
+screening for cardiovascular disorders | 1
+  example: Z136 | Encounter for screening for cardiovascular disorders
+screening for genetic disease | 1
+  example: Z1371 | Encounter for nonprocreative screening for genetic disease carrier status
+screening for other specified | 1
+  example: Z138 | Encounter for screening for other specified diseases and disorders
+screening for digestive system | 1
+  example: Z1381 | Encounter for screening for digestive system disorders
+screening for upper gastrointestinal | 1
+  example: Z13810 | Encounter for screening for upper gastrointestinal disorder
+screening for lower gastrointestinal | 1
+  example: Z13811 | Encounter for screening for lower gastrointestinal disorder
+screening for other digestive | 1
+  example: Z13818 | Encounter for screening for other digestive system disorders
+screening for musculoskeletal disorder | 1
+  example: Z1382 | Encounter for screening for musculoskeletal disorder
+screening for osteoporosis | 1
+  example: Z13820 | Encounter for screening for osteoporosis
+screening for other musculoskeletal | 1
+  example: Z13828 | Encounter for screening for other musculoskeletal disorder
+screening for respiratory disorder | 1
+  example: Z1383 | Encounter for screening for respiratory disorder NEC
+screening for dental disorders | 1
+  example: Z1384 | Encounter for screening for dental disorders
+screening for nervous system | 1
+  example: Z1385 | Encounter for screening for nervous system disorders
+screening for traumatic brain | 1
+  example: Z13850 | Encounter for screening for traumatic brain injury
+screening for other nervous | 1
+  example: Z13858 | Encounter for screening for other nervous system disorders
+screening for disorder due | 1
+  example: Z1388 | Encounter for screening for disorder due to exposure to contaminants
+screening for other disorder | 1
+  example: Z1389 | Encounter for screening for other disorder
+estrogen receptor negative status er | 1
+  example: Z171 | Estrogen receptor negative status [ER-]
+progesterone receptor negative status | 1
+  example: Z1722 | Progesterone receptor negative status
+hormone receptor negative | 1
+  example: Z1742 | Hormone receptor negative
+test result negative | 1
+  example: Z3202 | Encounter for pregnancy test, result negative
+screening for chromosomal anomalies | 1
+  example: Z360 | Encounter for antenatal screening for chromosomal anomalies
+screening for raised alphafetoprotein | 1
+  example: Z361 | Encounter for antenatal screening for raised alphafetoprotein level
+screening follow up | 1
+  example: Z362 | Encounter for other antenatal screening follow-up
+screening for malformations | 1
+  example: Z363 | Encounter for antenatal screening for malformations
+screening for fetal growth | 1
+  example: Z364 | Encounter for antenatal screening for fetal growth retardation
+screening for isoimmunization | 1
+  example: Z365 | Encounter for antenatal screening for isoimmunization
+screening for hydrops fetalis | 1
+  example: Z3681 | Encounter for antenatal screening for hydrops fetalis
+screening for nuchal translucency | 1
+  example: Z3682 | Encounter for antenatal screening for nuchal translucency
+screening for congenital cardiac | 1
+  example: Z3683 | Encounter for fetal screening for congenital cardiac abnormalities
+screening for fetal lung | 1
+  example: Z3684 | Encounter for antenatal screening for fetal lung maturity
+screening for streptococcus b | 1
+  example: Z3685 | Encounter for antenatal screening for Streptococcus B
+screening for cervical length | 1
+  example: Z3686 | Encounter for antenatal screening for cervical length
+screening for uncertain dates | 1
+  example: Z3687 | Encounter for antenatal screening for uncertain dates
+screening for fetal macrosomia | 1
+  example: Z3688 | Encounter for antenatal screening for fetal macrosomia
+screening for other genetic | 1
+  example: Z368A | Encounter for antenatal screening for other genetic defects
+non-vascular | 1
+  example: Z4682 | Encounter for fitting and adjustment of non-vascular catheter
+history of abuse in childhood | 1
+  example: Z6281 | Personal history of abuse in childhood
+history of physical and sexual | 1
+  example: Z62810 | Personal history of physical and sexual abuse in childhood
+history of psychological abuse in | 1
+  example: Z62811 | Personal history of psychological abuse in childhood
+history of neglect in childhood | 1
+  example: Z62812 | Personal history of neglect in childhood
+history of child financial abuse | 1
+  example: Z62814 | Personal history of child financial abuse
+history of intimate partner abuse | 1
+  example: Z62815 | Personal history of intimate partner abuse in childhood
+history of unspecified abuse in | 1
+  example: Z62819 | Personal history of unspecified abuse in childhood
+without imprisonment | 1
+  example: Z650 | Conviction in civil and criminal proceedings without imprisonment
+type rh negative | 1
+  example: Z6791 | Unspecified blood type, Rh negative
+non-steroidal | 1
+  example: Z791 | Long term (current) use of non-steroidal anti-inflammatories (NSAID)
+non-insulin | 1
+  example: Z7985 | Long-term (current) use of injectable non-insulin antidiabetic drugs
+history of primary malignant neoplasm | 1
+  example: Z80 | Family history of primary malignant neoplasm
+family history of primary malignant neoplasm | 1
+  example: Z80 | Family history of primary malignant neoplasm
+family history of leukemia | 1
+  example: Z806 | Family history of leukemia
+family history of other malignant neoplasms | 1
+  example: Z807 | Family history of other malignant neoplasms of lymphoid, hematopoietic and related tissues
+family history of malignant neoplasm unspecified | 1
+  example: Z809 | Family history of malignant neoplasm, unspecified
+family history of mental and behavioral | 1
+  example: Z81 | Family history of mental and behavioral disorders
+family history of intellectual disabilities | 1
+  example: Z810 | Family history of intellectual disabilities
+history of intellectual disabilities | 1
+  example: Z810 | Family history of intellectual disabilities
+history of alcohol abuse and | 1
+  example: Z811 | Family history of alcohol abuse and dependence
+family history of alcohol abuse and | 1
+  example: Z811 | Family history of alcohol abuse and dependence
+family history of tobacco abuse and | 1
+  example: Z812 | Family history of tobacco abuse and dependence
+history of tobacco abuse and | 1
+  example: Z812 | Family history of tobacco abuse and dependence
+history of other psychoactive substance | 1
+  example: Z813 | Family history of other psychoactive substance abuse and dependence
+family history of other psychoactive substance | 1
+  example: Z813 | Family history of other psychoactive substance abuse and dependence
+history of other substance abuse | 1
+  example: Z814 | Family history of other substance abuse and dependence
+family history of other substance abuse | 1
+  example: Z814 | Family history of other substance abuse and dependence
+family history of other mental and | 1
+  example: Z818 | Family history of other mental and behavioral disorders
+family history of certain disabilities and | 1
+  example: Z82 | Family history of certain disabilities and chronic diseases (leading to disablement)
+history of certain disabilities and | 1
+  example: Z82 | Family history of certain disabilities and chronic diseases (leading to disablement)
+family history of epilepsy and other | 1
+  example: Z820 | Family history of epilepsy and other diseases of the nervous system
+history of epilepsy and other | 1
+  example: Z820 | Family history of epilepsy and other diseases of the nervous system
+history of blindness and visual | 1
+  example: Z821 | Family history of blindness and visual loss
+family history of blindness and visual | 1
+  example: Z821 | Family history of blindness and visual loss
+history of deafness and hearing | 1
+  example: Z822 | Family history of deafness and hearing loss
+family history of deafness and hearing | 1
+  example: Z822 | Family history of deafness and hearing loss
+history of stroke | 1
+  example: Z823 | Family history of stroke
+family history of stroke | 1
+  example: Z823 | Family history of stroke
+history of sudden cardiac death | 1
+  example: Z8241 | Family history of sudden cardiac death
+family history of sudden cardiac death | 1
+  example: Z8241 | Family history of sudden cardiac death
+family history of asthma and other | 1
+  example: Z825 | Family history of asthma and other chronic lower respiratory diseases
+history of asthma and other | 1
+  example: Z825 | Family history of asthma and other chronic lower respiratory diseases
+history of arthritis and other | 1
+  example: Z826 | Family history of arthritis and other diseases of the musculoskeletal system and connective tissue
+family history of arthritis and other | 1
+  example: Z826 | Family history of arthritis and other diseases of the musculoskeletal system and connective tissue
+family history of arthritis | 1
+  example: Z8261 | Family history of arthritis
+history of arthritis | 1
+  example: Z8261 | Family history of arthritis
+history of osteoporosis | 1
+  example: Z8262 | Family history of osteoporosis
+family history of osteoporosis | 1
+  example: Z8262 | Family history of osteoporosis
+history of congenital malformations deformations | 1
+  example: Z827 | Family history of congenital malformations, deformations and chromosomal abnormalities
+family history of congenital malformations deformations | 1
+  example: Z827 | Family history of congenital malformations, deformations and chromosomal abnormalities
+history of polycystic kidney | 1
+  example: Z8271 | Family history of polycystic kidney
+family history of polycystic kidney | 1
+  example: Z8271 | Family history of polycystic kidney
+history of other congenital malformations | 1
+  example: Z8279 | Family history of other congenital malformations, deformations and chromosomal abnormalities
+family history of other congenital malformations | 1
+  example: Z8279 | Family history of other congenital malformations, deformations and chromosomal abnormalities
+history of other disabilities and | 1
+  example: Z828 | Family history of other disabilities and chronic diseases leading to disablement, not elsewhere classified
+family history of other disabilities and | 1
+  example: Z828 | Family history of other disabilities and chronic diseases leading to disablement, not elsewhere classified
+family history of other specific disorders | 1
+  example: Z83 | Family history of other specific disorders
+history of other specific disorders | 1
+  example: Z83 | Family history of other specific disorders
+history of human immunodeficiency virus | 1
+  example: Z830 | Family history of human immunodeficiency virus [HIV] disease
+family history of human immunodeficiency virus | 1
+  example: Z830 | Family history of human immunodeficiency virus [HIV] disease
+family history of other infectious and | 1
+  example: Z831 | Family history of other infectious and parasitic diseases
+history of diabetes mellitus | 1
+  example: Z833 | Family history of diabetes mellitus
+family history of diabetes mellitus | 1
+  example: Z833 | Family history of diabetes mellitus
+history of multiple endocrine neoplasia | 1
+  example: Z8341 | Family history of multiple endocrine neoplasia [MEN] syndrome
+family history of multiple endocrine neoplasia | 1
+  example: Z8341 | Family history of multiple endocrine neoplasia [MEN] syndrome
+family history of familial hypercholesterolemia | 1
+  example: Z8342 | Family history of familial hypercholesterolemia
+history of familial hypercholesterolemia | 1
+  example: Z8342 | Family history of familial hypercholesterolemia
+family history of elevated lipoprotein a | 1
+  example: Z83430 | Family history of elevated lipoprotein(a)
+history of elevated lipoprotein a | 1
+  example: Z83430 | Family history of elevated lipoprotein(a)
+history of eye and ear | 1
+  example: Z835 | Family history of eye and ear disorders
+family history of eye and ear | 1
+  example: Z835 | Family history of eye and ear disorders
+family history of eye disorders | 1
+  example: Z8351 | Family history of eye disorders
+history of eye disorders | 1
+  example: Z8351 | Family history of eye disorders
+family history of glaucoma | 1
+  example: Z83511 | Family history of glaucoma
+history of glaucoma | 1
+  example: Z83511 | Family history of glaucoma
+family history of other specified eye | 1
+  example: Z83518 | Family history of other specified eye disorder
+history of other specified eye | 1
+  example: Z83518 | Family history of other specified eye disorder
+history of ear disorders | 1
+  example: Z8352 | Family history of ear disorders
+family history of ear disorders | 1
+  example: Z8352 | Family history of ear disorders
+history of colonic polyps | 1
+  example: Z8371 | Family history of colonic polyps
+family history of colonic polyps | 1
+  example: Z8371 | Family history of colonic polyps
+family history of adenomatous and serrated | 1
+  example: Z83710 | Family history of adenomatous and serrated polyps
+family history of hyperplastic colon polyps | 1
+  example: Z83711 | Family history of hyperplastic colon polyps
+family history of other colon polyps | 1
+  example: Z83718 | Family history of other colon polyps
+family history of colon polyps unspecified | 1
+  example: Z83719 | Family history of colon polyps, unspecified
+family history of familial adenomatous polyposis | 1
+  example: Z8372 | Family history of familial adenomatous polyposis
+history of familial adenomatous polyposis | 1
+  example: Z8372 | Family history of familial adenomatous polyposis
+family history of other conditions | 1
+  example: Z84 | Family history of other conditions
+history of other conditions | 1
+  example: Z84 | Family history of other conditions
+history of disorders of kidney | 1
+  example: Z841 | Family history of disorders of kidney and ureter
+family history of disorders of kidney | 1
+  example: Z841 | Family history of disorders of kidney and ureter
+history of apol1 mediated kidney | 1
+  example: Z8411 | Family history of APOL1-mediated kidney disease [AMKD]
+family history of apol1 mediated kidney | 1
+  example: Z8411 | Family history of APOL1-mediated kidney disease [AMKD]
+family history of other disorders of | 1
+  example: Z8419 | Family history of other disorders of kidney and ureter
+history of other disorders of | 1
+  example: Z8419 | Family history of other disorders of kidney and ureter
+family history of consanguinity | 1
+  example: Z843 | Family history of consanguinity
+history of consanguinity | 1
+  example: Z843 | Family history of consanguinity
+family history of carrier of genetic | 1
+  example: Z8481 | Family history of carrier of genetic disease
+history of carrier of genetic | 1
+  example: Z8481 | Family history of carrier of genetic disease
+history of sudden infant death | 1
+  example: Z8482 | Family history of sudden infant death syndrome
+family history of sudden infant death | 1
+  example: Z8482 | Family history of sudden infant death syndrome
+family history of exposure to diethylstilbestrol | 1
+  example: Z84A | Family history of exposure to diethylstilbestrol
+history of exposure to diethylstilbestrol | 1
+  example: Z84A | Family history of exposure to diethylstilbestrol
+history of malignant neoplasm | 1
+  example: Z85 | Personal history of malignant neoplasm
+history of hodgkin lymphoma | 1
+  example: Z8571 | Personal history of Hodgkin lymphoma
+history of non hodgkin lymphomas | 1
+  example: Z8572 | Personal history of non-Hodgkin lymphomas
+history of malignant neoplasms of | 1
+  example: Z858 | Personal history of malignant neoplasms of other organs and systems
+history of malignant melanoma of | 1
+  example: Z85820 | Personal history of malignant melanoma of skin
+history of merkel cell carcinoma | 1
+  example: Z85821 | Personal history of Merkel cell carcinoma
+history of certain other diseases | 1
+  example: Z86 | Personal history of certain other diseases
+history of in situ and | 1
+  example: Z860 | Personal history of in-situ and benign neoplasms and neoplasms of uncertain behavior
+history of melanoma in situ | 1
+  example: Z86006 | Personal history of melanoma in-situ
+history of benign neoplasm | 1
+  example: Z8601 | Personal history of benign neoplasm
+history of colon polyps | 1
+  example: Z86010 | Personal history of colon polyps
+history of benign neoplasm of | 1
+  example: Z86011 | Personal history of benign neoplasm of the brain
+history of benign carcinoid tumor | 1
+  example: Z86012 | Personal history of benign carcinoid tumor
+history of other benign neoplasm | 1
+  example: Z86018 | Personal history of other benign neoplasm
+history of neoplasm of uncertain | 1
+  example: Z8603 | Personal history of neoplasm of uncertain behavior
+history of infectious and parasitic | 1
+  example: Z861 | Personal history of infectious and parasitic diseases
+history of tuberculosis | 1
+  example: Z8611 | Personal history of tuberculosis
+history of poliomyelitis | 1
+  example: Z8612 | Personal history of poliomyelitis
+history of malaria | 1
+  example: Z8613 | Personal history of malaria
+history of methicillin resistant staphylococcus | 1
+  example: Z8614 | Personal history of Methicillin resistant Staphylococcus aureus infection
+history of latent tuberculosis infection | 1
+  example: Z8615 | Personal history of latent tuberculosis infection
+history of covid 19 | 1
+  example: Z8616 | Personal history of COVID-19
+history of endocrine nutritional and | 1
+  example: Z863 | Personal history of endocrine, nutritional and metabolic diseases
+history of diabetic foot ulcer | 1
+  example: Z8631 | Personal history of diabetic foot ulcer
+history of gestational diabetes | 1
+  example: Z8632 | Personal history of gestational diabetes
+history of combat and operational | 1
+  example: Z8651 | Personal history of combat and operational stress reaction
+history of infections of the | 1
+  example: Z8661 | Personal history of infections of the central nervous system
+history of venous thrombosis and | 1
+  example: Z8671 | Personal history of venous thrombosis and embolism
+history of pulmonary embolism | 1
+  example: Z86711 | Personal history of pulmonary embolism
+history of other venous thrombosis | 1
+  example: Z86718 | Personal history of other venous thrombosis and embolism
+history of thrombophlebitis | 1
+  example: Z8672 | Personal history of thrombophlebitis
+history of transient ischemic attack | 1
+  example: Z8673 | Personal history of transient ischemic attack (TIA), and cerebral infarction without residual deficits
+without residual deficits | 1
+  example: Z8673 | Personal history of transient ischemic attack (TIA), and cerebral infarction without residual deficits
+history of sudden cardiac arrest | 1
+  example: Z8674 | Personal history of sudden cardiac arrest
+history of other diseases and | 1
+  example: Z87 | Personal history of other diseases and conditions
+history of pneumonia recurrent | 1
+  example: Z8701 | Personal history of pneumonia (recurrent)
+history of peptic ulcer disease | 1
+  example: Z8711 | Personal history of peptic ulcer disease
+history of healed nontraumatic fracture | 1
+  example: Z8731 | Personal history of (healed) nontraumatic fracture
+history of healed osteoporosis fracture | 1
+  example: Z87310 | Personal history of (healed) osteoporosis fracture
+history of healed other pathological | 1
+  example: Z87311 | Personal history of (healed) other pathological fracture
+history of healed stress fracture | 1
+  example: Z87312 | Personal history of (healed) stress fracture
+history of diseases of genitourinary | 1
+  example: Z874 | Personal history of diseases of genitourinary system
+history of dysplasia of the | 1
+  example: Z8741 | Personal history of dysplasia of the female genital tract
+history of cervical dysplasia | 1
+  example: Z87410 | Personal history of cervical dysplasia
+history of vaginal dysplasia | 1
+  example: Z87411 | Personal history of vaginal dysplasia
+history of vulvar dysplasia | 1
+  example: Z87412 | Personal history of vulvar dysplasia
+history of diseases of male | 1
+  example: Z8743 | Personal history of diseases of male genital organs
+history of prostatic dysplasia | 1
+  example: Z87430 | Personal history of prostatic dysplasia
+history of diseases of urinary | 1
+  example: Z8744 | Personal history of diseases of urinary system
+history of urinary tract infections | 1
+  example: Z87440 | Personal history of urinary (tract) infections
+history of nephrotic syndrome | 1
+  example: Z87441 | Personal history of nephrotic syndrome
+history of urinary calculi | 1
+  example: Z87442 | Personal history of urinary calculi
+history of complications of pregnancy | 1
+  example: Z875 | Personal history of complications of pregnancy, childbirth and the puerperium
+history of other complications of | 1
+  example: Z8759 | Personal history of other complications of pregnancy, childbirth and the puerperium
+history of certain corrected conditions | 1
+  example: Z876 | Personal history of certain (corrected) conditions arising in the perinatal period
+history of corrected necrotizing enterocolitis | 1
+  example: Z8761 | Personal history of (corrected) necrotizing enterocolitis of newborn
+history of other corrected conditions | 1
+  example: Z8768 | Personal history of other (corrected) conditions arising in the perinatal period
+history of corrected hypospadias | 1
+  example: Z87710 | Personal history of (corrected) hypospadias
+history of corrected cleft lip | 1
+  example: Z87730 | Personal history of (corrected) cleft lip and palate
+history of corrected tracheoesophageal fistula | 1
+  example: Z87731 | Personal history of (corrected) tracheoesophageal fistula or atresia
+history of corrected persistent cloaca | 1
+  example: Z87732 | Personal history of (corrected) persistent cloaca or cloacal malformations
+history of corrected congenital diaphragmatic | 1
+  example: Z87760 | Personal history of (corrected) congenital diaphragmatic hernia or other congenital diaphragm malformations
+history of corrected gastroschisis | 1
+  example: Z87761 | Personal history of (corrected) gastroschisis
+history of corrected prune belly | 1
+  example: Z87762 | Personal history of (corrected) prune belly malformation
+history of healed traumatic fracture | 1
+  example: Z8781 | Personal history of (healed) traumatic fracture
+history of traumatic brain injury | 1
+  example: Z87820 | Personal history of traumatic brain injury
+history of retained foreign body | 1
+  example: Z87821 | Personal history of retained foreign body fully removed
+history of sex reassignment | 1
+  example: Z87890 | Personal history of sex reassignment
+history of nicotine dependence | 1
+  example: Z87891 | Personal history of nicotine dependence
+history of anaphylaxis | 1
+  example: Z87892 | Personal history of anaphylaxis
+absence of limb | 1
+  example: Z89 | Acquired absence of limb
+absence of thumb and | 1
+  example: Z890 | Acquired absence of thumb and other finger(s)
+absence of thumb | 1
+  example: Z8901 | Acquired absence of thumb
+absence of right thumb | 1
+  example: Z89011 | Acquired absence of right thumb
+absence of left thumb | 1
+  example: Z89012 | Acquired absence of left thumb
+absence of unspecified thumb | 1
+  example: Z89019 | Acquired absence of unspecified thumb
+absence of other finger | 1
+  example: Z8902 | Acquired absence of other finger(s)
+absence of right finger | 1
+  example: Z89021 | Acquired absence of right finger(s)
+absence of left finger | 1
+  example: Z89022 | Acquired absence of left finger(s)
+absence of unspecified finger | 1
+  example: Z89029 | Acquired absence of unspecified finger(s)
+absence of hand | 1
+  example: Z8911 | Acquired absence of hand
+absence of wrist | 1
+  example: Z8912 | Acquired absence of wrist
+absence of right wrist | 1
+  example: Z89121 | Acquired absence of right wrist
+absence of left wrist | 1
+  example: Z89122 | Acquired absence of left wrist
+absence of unspecified wrist | 1
+  example: Z89129 | Acquired absence of unspecified wrist
+absence of shoulder | 1
+  example: Z8923 | Acquired absence of shoulder
+absence of right shoulder | 1
+  example: Z89231 | Acquired absence of right shoulder
+absence of left shoulder | 1
+  example: Z89232 | Acquired absence of left shoulder
+absence of unspecified shoulder | 1
+  example: Z89239 | Acquired absence of unspecified shoulder
+absence of toe s | 1
+  example: Z894 | Acquired absence of toe(s), foot, and ankle
+absence of great toe | 1
+  example: Z8941 | Acquired absence of great toe
+absence of right great | 1
+  example: Z89411 | Acquired absence of right great toe
+absence of left great | 1
+  example: Z89412 | Acquired absence of left great toe
+absence of unspecified great | 1
+  example: Z89419 | Acquired absence of unspecified great toe
+absence of other right | 1
+  example: Z89421 | Acquired absence of other right toe(s)
+absence of other left | 1
+  example: Z89422 | Acquired absence of other left toe(s)
+absence of foot | 1
+  example: Z8943 | Acquired absence of foot
+absence of ankle | 1
+  example: Z8944 | Acquired absence of ankle
+absence of right ankle | 1
+  example: Z89441 | Acquired absence of right ankle
+absence of left ankle | 1
+  example: Z89442 | Acquired absence of left ankle
+absence of unspecified ankle | 1
+  example: Z89449 | Acquired absence of unspecified ankle
+absence of knee | 1
+  example: Z8952 | Acquired absence of knee
+absence of right knee | 1
+  example: Z89521 | Acquired absence of right knee
+absence of left knee | 1
+  example: Z89522 | Acquired absence of left knee
+absence of unspecified knee | 1
+  example: Z89529 | Acquired absence of unspecified knee
+absence of hip | 1
+  example: Z8962 | Acquired absence of hip
+absence of right hip | 1
+  example: Z89621 | Acquired absence of right hip joint
+absence of left hip | 1
+  example: Z89622 | Acquired absence of left hip joint
+absence of unspecified hip | 1
+  example: Z89629 | Acquired absence of unspecified hip joint
+absence of limb unspecified | 1
+  example: Z899 | Acquired absence of limb, unspecified
+absence of organs not | 1
+  example: Z90 | Acquired absence of organs, not elsewhere classified
+absence of part of | 1
+  example: Z900 | Acquired absence of part of head and neck
+absence of eye | 1
+  example: Z9001 | Acquired absence of eye
+absence of larynx | 1
+  example: Z9002 | Acquired absence of larynx
+absence of other part | 1
+  example: Z9009 | Acquired absence of other part of head and neck
+absence of breast and | 1
+  example: Z901 | Acquired absence of breast and nipple
+absence of unspecified breast | 1
+  example: Z9010 | Acquired absence of unspecified breast and nipple
+absence of right breast | 1
+  example: Z9011 | Acquired absence of right breast and nipple
+absence of left breast | 1
+  example: Z9012 | Acquired absence of left breast and nipple
+absence of bilateral breasts | 1
+  example: Z9013 | Acquired absence of bilateral breasts and nipples
+absence of lung part | 1
+  example: Z902 | Acquired absence of lung [part of]
+absence of stomach part | 1
+  example: Z903 | Acquired absence of stomach [part of]
+absence of kidney | 1
+  example: Z905 | Acquired absence of kidney
+absence of other parts | 1
+  example: Z906 | Acquired absence of other parts of urinary tract
+absence of genital organ | 1
+  example: Z907 | Acquired absence of genital organ(s)
+absence of cervix and | 1
+  example: Z9071 | Acquired absence of cervix and uterus
+absence of both cervix | 1
+  example: Z90710 | Acquired absence of both cervix and uterus
+absence of uterus with | 1
+  example: Z90711 | Acquired absence of uterus with remaining cervical stump
+absence of cervix with | 1
+  example: Z90712 | Acquired absence of cervix with remaining uterus
+absence of ovaries | 1
+  example: Z9072 | Acquired absence of ovaries
+absence of ovaries unilateral | 1
+  example: Z90721 | Acquired absence of ovaries, unilateral
+absence of ovaries bilateral | 1
+  example: Z90722 | Acquired absence of ovaries, bilateral
+absence of other genital | 1
+  example: Z9079 | Acquired absence of other genital organ(s)
+absence of spleen | 1
+  example: Z9081 | Acquired absence of spleen
+history of adult abuse | 1
+  example: Z9141 | Personal history of adult abuse
+history of adult physical and | 1
+  example: Z91410 | Personal history of adult physical and sexual abuse
+history of adult psychological abuse | 1
+  example: Z91411 | Personal history of adult psychological abuse
+history of adult neglect | 1
+  example: Z91412 | Personal history of adult neglect
+history of adult financial abuse | 1
+  example: Z91413 | Personal history of adult financial abuse
+history of adult intimate partner | 1
+  example: Z91414 | Personal history of adult intimate partner abuse
+history of unspecified adult abuse | 1
+  example: Z91419 | Personal history of unspecified adult abuse
+history of self harm | 1
+  example: Z915 | Personal history of self-harm
+history of suicidal behavior | 1
+  example: Z9151 | Personal history of suicidal behavior
+history of nonsuicidal self harm | 1
+  example: Z9152 | Personal history of nonsuicidal self-harm
+history of falling | 1
+  example: Z9181 | History of falling
+history of military deployment | 1
+  example: Z9182 | Personal history of military deployment
+history of military service | 1
+  example: Z9185 | Personal history of military service
+history of medical treatment | 1
+  example: Z92 | Personal history of medical treatment
+history of contraception | 1
+  example: Z920 | Personal history of contraception
+history of drug therapy | 1
+  example: Z922 | Personal history of drug therapy
+history of antineoplastic chemotherapy | 1
+  example: Z9221 | Personal history of antineoplastic chemotherapy
+history of monoclonal drug therapy | 1
+  example: Z9222 | Personal history of monoclonal drug therapy
+history of estrogen therapy | 1
+  example: Z9223 | Personal history of estrogen therapy
+history of steroid therapy | 1
+  example: Z9224 | Personal history of steroid therapy
+history of inhaled steroid therapy | 1
+  example: Z92240 | Personal history of inhaled steroid therapy
+history of systemic steroid therapy | 1
+  example: Z92241 | Personal history of systemic steroid therapy
+history of immunosuppression therapy | 1
+  example: Z9225 | Personal history of immunosuppression therapy
+history of immune checkpoint inhibitor | 1
+  example: Z9226 | Personal history of immune checkpoint inhibitor therapy
+history of other drug therapy | 1
+  example: Z9229 | Personal history of other drug therapy
+history of irradiation | 1
+  example: Z923 | Personal history of irradiation
+history of extracorporeal membrane oxygenation | 1
+  example: Z9281 | Personal history of extracorporeal membrane oxygenation (ECMO)
+history of failed moderate sedation | 1
+  example: Z9283 | Personal history of failed moderate sedation
+history of unintended awareness under | 1
+  example: Z9284 | Personal history of unintended awareness under general anesthesia
+history of cellular therapy | 1
+  example: Z9285 | Personal history of cellular therapy
+history of chimeric antigen receptor | 1
+  example: Z92850 | Personal history of Chimeric Antigen Receptor T-cell therapy
+history of other cellular therapy | 1
+  example: Z92858 | Personal history of other cellular therapy
+history of cellular therapy unspecified | 1
+  example: Z92859 | Personal history of cellular therapy, unspecified
+history of gene therapy | 1
+  example: Z9286 | Personal history of gene therapy
+history of breast implant removal | 1
+  example: Z9886 | Personal history of breast implant removal
+history of uterine scar from | 1
+  example: Z98891 | History of uterine scar from previous surgery
+

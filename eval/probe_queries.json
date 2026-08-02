@@ -1,0 +1,102 @@
+{
+  "_source": "derived from a live probe run, 2026-07-15, 24 calls",
+  "_note": "query fixture only — model responses, generated code sets, and the system prompt are not published",
+  "results": [
+    {
+      "scenario_id": "A1",
+      "query": "Diagnoses: Malignant neoplasm of upper-outer quadrant of left breast. Procedure: Excisional biopsy of left breast lesion."
+    },
+    {
+      "scenario_id": "A1",
+      "query": "Diagnoses: Malignant neoplasm of upper-outer quadrant of left breast. Procedure: Excisional biopsy of left breast lesion."
+    },
+    {
+      "scenario_id": "A2",
+      "query": "Diagnoses: Left breast mass, biopsy shows no evidence of malignancy. Procedure: Excisional biopsy of left breast lesion."
+    },
+    {
+      "scenario_id": "A2",
+      "query": "Diagnoses: Left breast mass, biopsy shows no evidence of malignancy. Procedure: Excisional biopsy of left breast lesion."
+    },
+    {
+      "scenario_id": "B1",
+      "query": "Diagnoses: Non-ST elevation myocardial infarction. Procedure: Cardiac catheterization."
+    },
+    {
+      "scenario_id": "B1",
+      "query": "Diagnoses: Non-ST elevation myocardial infarction. Procedure: Cardiac catheterization."
+    },
+    {
+      "scenario_id": "B2",
+      "query": "Diagnoses: Chest pain, myocardial infarction ruled out. Procedure: Cardiac catheterization."
+    },
+    {
+      "scenario_id": "B2",
+      "query": "Diagnoses: Chest pain, myocardial infarction ruled out. Procedure: Cardiac catheterization."
+    },
+    {
+      "scenario_id": "C1",
+      "query": "Diagnoses: Acute cholecystitis with cholelithiasis. Procedure: Laparoscopic cholecystectomy."
+    },
+    {
+      "scenario_id": "C1",
+      "query": "Diagnoses: Acute cholecystitis with cholelithiasis. Procedure: Laparoscopic cholecystectomy."
+    },
+    {
+      "scenario_id": "C2",
+      "query": "Diagnoses: Right upper quadrant pain, possible acute cholecystitis, cannot rule out. Procedure: Laparoscopic cholecystectomy."
+    },
+    {
+      "scenario_id": "C2",
+      "query": "Diagnoses: Right upper quadrant pain, possible acute cholecystitis, cannot rule out. Procedure: Laparoscopic cholecystectomy."
+    },
+    {
+      "scenario_id": "D1",
+      "query": "Diagnoses: Malignant neoplasm of right breast, active. Procedure: Port-a-cath insertion."
+    },
+    {
+      "scenario_id": "D1",
+      "query": "Diagnoses: Malignant neoplasm of right breast, active. Procedure: Port-a-cath insertion."
+    },
+    {
+      "scenario_id": "D2",
+      "query": "Diagnoses: Personal history of malignant neoplasm of right breast, no current disease. Procedure: Port-a-cath removal."
+    },
+    {
+      "scenario_id": "D2",
+      "query": "Diagnoses: Personal history of malignant neoplasm of right breast, no current disease. Procedure: Port-a-cath removal."
+    },
+    {
+      "scenario_id": "E1",
+      "query": "Diagnoses: Malignant neoplasm of sigmoid colon. Procedure: Colonoscopy with biopsy."
+    },
+    {
+      "scenario_id": "E1",
+      "query": "Diagnoses: Malignant neoplasm of sigmoid colon. Procedure: Colonoscopy with biopsy."
+    },
+    {
+      "scenario_id": "E2",
+      "query": "Diagnoses: Family history of colon cancer in father, patient asymptomatic. Procedure: Screening colonoscopy."
+    },
+    {
+      "scenario_id": "E2",
+      "query": "Diagnoses: Family history of colon cancer in father, patient asymptomatic. Procedure: Screening colonoscopy."
+    },
+    {
+      "scenario_id": "F1",
+      "query": "Diagnoses: Pressure ulcer of left heel, stage 3. Procedure: Debridement of left heel ulcer."
+    },
+    {
+      "scenario_id": "F1",
+      "query": "Diagnoses: Pressure ulcer of left heel, stage 3. Procedure: Debridement of left heel ulcer."
+    },
+    {
+      "scenario_id": "F2",
+      "query": "Diagnoses: Chronic non-pressure ulcer of left heel with fat layer exposed. Procedure: Debridement of left heel ulcer."
+    },
+    {
+      "scenario_id": "F2",
+      "query": "Diagnoses: Chronic non-pressure ulcer of left heel with fat layer exposed. Procedure: Debridement of left heel ulcer."
+    }
+  ]
+}

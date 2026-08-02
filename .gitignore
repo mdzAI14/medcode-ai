@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Backups
+*.bak
+*.bak.*
+
+# Database & vector store (large, machine-generated)
+scenarios.db
+ncci.db
+chromadb/
+data/*
+# Runtime dependency: negation.py reads this at parse time; tests need it.
+!data/pseudo_negation_lexicon.txt
+logs/
+
+# Env / secrets
+.env
+*.env
+.env*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+*.bak_*
+
+# Empty placeholder
+static/
+
+# Timestamped probe output — point-in-time artifacts, not durable fixtures
+eval/probe_results_*
+mednec.db

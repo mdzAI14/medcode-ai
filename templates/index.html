@@ -1,0 +1,3399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCode AI — ICD-10 &amp; CPT Assistant</title>
+<link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" />
+<link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='favicon-192.png') }}" />
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon-192.png') }}" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* Anthropic-style dark palette */
+    --bg:          #1a1a1a;
+    --bg2:         #212121;
+    --bg3:         #2a2a2a;
+    --bg4:         #333333;
+    --surface:     #2a2a2a;
+    --surface2:    #333333;
+    --surface3:    #3d3d3d;
+    --border:      #3d3d3d;
+    --border2:     #4a4a4a;
+    --text:        #ececec;
+    --text2:       #a0a0a0;
+    --text3:       #666666;
+
+    /* Anthropic coral/orange accent */
+    --accent:      #cc785c;
+    --accent-bg:   rgba(204, 120, 92, 0.12);
+    --accent-dk:   #b5654a;
+
+    /* Semantic colors — muted for dark */
+    --blue:        #6b9fd4;
+    --blue-bg:     rgba(107, 159, 212, 0.1);
+    --teal:        #4da89a;
+    --teal-bg:     rgba(77, 168, 154, 0.1);
+    --purple:      #9b8ec4;
+    --purple-bg:   rgba(155, 142, 196, 0.1);
+    --amber:       #c9a95a;
+    --amber-bg:    rgba(201, 169, 90, 0.1);
+    --red:         #c47070;
+    --red-bg:      rgba(196, 112, 112, 0.1);
+    --green:       #6aaa7a;
+    --green-bg:    rgba(106, 170, 122, 0.1);
+
+    --radius:      10px;
+    --radius-sm:   6px;
+    --radius-xs:   4px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Markdown table ── */
+  .md-table {
+    width: 100%; border-collapse: collapse; margin: 10px 0;
+    font-size: 12px; border-radius: var(--radius-sm); overflow: hidden;
+  }
+  .md-table th {
+    background: var(--bg4); color: var(--text2); font-weight: 600;
+    padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border2);
+    white-space: nowrap;
+  }
+  .md-table td {
+    padding: 6px 10px; border-bottom: 1px solid var(--border);
+    color: var(--text); vertical-align: top;
+  }
+  .md-table tr:last-child td { border-bottom: none; }
+  .md-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  .md-table tr:hover td { background: var(--surface3); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; height: 50px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 9px;
+    font-weight: 600; font-size: 15px; color: var(--text);
+  }
+  .logo-icon {
+    width: 28px; height: 28px; background: var(--accent);
+    border-radius: 7px; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-size: 14px;
+  }
+  .logo-sub { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 2px; }
+  .topbar-center { display: flex; gap: 5px; }
+  .model-btn {
+    font-size: 12px; padding: 5px 14px; border-radius: 20px;
+    border: 1px solid var(--border2); cursor: pointer;
+    background: var(--surface); color: var(--text2);
+    transition: all .15s; font-weight: 500;
+  }
+  .model-btn:hover { background: var(--surface2); color: var(--text); }
+  .model-btn.active-sonnet { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .model-btn.active-opus   { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+  .topbar-right { display: flex; gap: 6px; }
+  .tbtn {
+    font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text2);
+    display: flex; align-items: center; gap: 5px; transition: all .15s;
+  }
+  .tbtn:hover { background: var(--surface2); color: var(--text); }
+
+  /* ── Layout ── */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 225px; background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+    transition: width .2s ease, min-width .2s ease;
+    position: relative;
+  }
+  .sb-section { padding: 12px 12px 10px; border-bottom: 1px solid var(--border); }
+  .sb-label {
+    font-size: 10px; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: 13px;
+    color: var(--text2); margin-bottom: 2px; border: 1px solid transparent;
+    transition: all .12s;
+  }
+  .nav-item:hover  { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: var(--accent-bg); color: var(--accent);
+    border-color: rgba(204,120,92,0.25); font-weight: 500;
+  }
+  .nav-icon { font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+  .sb-scenarios { flex: 1; overflow-y: auto; padding: 8px; }
+
+  /* ── Resizable sidebar panes (Recent Queries / Recent Cases / Preloaded) ── */
+  .sb-resizable-group {
+    display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0;
+  }
+  .sb-pane {
+    display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+    flex-grow: 0; flex-shrink: 0; /* size controlled entirely by flex-basis via JS */
+  }
+  /* Last pane absorbs any leftover vertical space so the group always fills the sidebar */
+  .sb-pane:last-child { flex-grow: 1; }
+  .sb-pane .sb-scenarios, .sb-pane .sb-recent { flex: 1; min-height: 0; }
+  .sb-drag-handle {
+    height: 7px; flex-shrink: 0; cursor: row-resize;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 2;
+  }
+  .sb-drag-handle:hover .sb-drag-grip,
+  .sb-drag-handle.dragging .sb-drag-grip { background: var(--accent); width: 28px; }
+  .sb-drag-grip {
+    width: 18px; height: 3px; border-radius: 2px;
+    background: var(--border2); transition: background .15s, width .15s;
+  }
+  .sb-drag-handle.dragging { background: var(--accent-bg); }
+  body.resizing-row { cursor: row-resize !important; user-select: none; }
+  body.resizing-col { cursor: col-resize !important; user-select: none; }
+
+  /* ── Sidebar width resize handle ── */
+  .sb-width-handle {
+    position: absolute; top: 0; right: -3px; width: 6px; height: 100%;
+    cursor: col-resize; z-index: 5;
+  }
+  .sb-width-handle:hover, .sb-width-handle.dragging {
+    background: var(--accent-bg);
+  }
+  .sc-item {
+    padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer;
+    margin-bottom: 3px; border: 1px solid transparent; transition: all .12s;
+    position: relative;
+  }
+  .sc-item:hover { background: var(--surface2); border-color: var(--border); }
+  .sc-item:hover .sc-actions { opacity: 1; }
+  .sc-title {
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; color: var(--text);
+  }
+  .sc-title-input {
+    font-size: 12px; font-weight: 500; width: 100%;
+    background: var(--bg3); color: var(--text);
+    border: 1px solid var(--accent); border-radius: 4px;
+    padding: 2px 6px; outline: none; font-family: inherit;
+  }
+  .sc-meta { font-size: 11px; color: var(--text3); margin-top: 3px; display: flex; gap: 5px; align-items: center; }
+  .sc-actions {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    display: flex; gap: 2px; opacity: 0; transition: opacity .15s;
+  }
+  .sc-action-btn {
+    width: 20px; height: 20px; border-radius: 4px; border: none;
+    background: var(--surface3); color: var(--text3); cursor: pointer;
+    font-size: 11px; display: flex; align-items: center; justify-content: center;
+    transition: all .12s;
+  }
+  .sc-action-btn:hover { background: var(--border2); color: var(--text); }
+  .sc-action-btn.del:hover { background: var(--red-bg); color: var(--red); }
+
+  /* ── Context menu ── */
+  .ctx-menu {
+    position: fixed; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 4px; z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); min-width: 150px;
+  }
+  .ctx-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    font-size: 12px; color: var(--text2); cursor: pointer; border-radius: 4px;
+    transition: all .12s;
+  }
+  .ctx-item:hover { background: var(--surface3); color: var(--text); }
+  .ctx-item.danger:hover { background: var(--red-bg); color: var(--red); }
+  .ctx-divider { border: none; border-top: 1px solid var(--border); margin: 3px 0; }
+  .empty-sb { font-size: 12px; color: var(--text3); text-align: center; padding: 20px 10px; line-height: 1.65; }
+
+  /* ── View toggle ── */
+  .view-toggle { display: flex; gap: 3px; margin-top: 6px; }
+  .vtoggle {
+    flex: 1; font-size: 10px; padding: 4px 6px; border-radius: var(--radius-xs);
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text3); font-weight: 500;
+    transition: all .12s; text-align: center;
+  }
+  .vtoggle:hover { background: var(--surface2); color: var(--text2); }
+  .vtoggle.active { background: var(--accent-bg); border-color: rgba(204,120,92,0.4); color: var(--accent); }
+
+  /* ── Scenario groups ── */
+  .sc-group-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; margin: 4px 0 2px;
+    font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    color: var(--text2); cursor: pointer; border-radius: var(--radius-sm);
+    text-transform: uppercase; transition: all .12s;
+    border: 1px solid transparent;
+  }
+  .sc-group-header:hover { background: var(--surface2); color: var(--text); }
+  .sc-group-count {
+    font-size: 10px; padding: 1px 6px; border-radius: 20px;
+    background: var(--surface3); color: var(--text3); font-weight: 500;
+  }
+  .sc-chevron { font-size: 14px; color: var(--text3); width: 12px; text-align: center; }
+  .sc-group-body { margin-bottom: 4px; }
+
+  /* ── Tags ── */
+  .tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 20px; }
+  .tag-dx   { background: var(--blue-bg);   color: var(--blue); }
+  .tag-cpt  { background: var(--teal-bg);   color: var(--teal); }
+  .tag-flag { background: var(--red-bg);    color: var(--red); }
+
+  /* ── Chat area ── */
+  .chat { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 24px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+
+  /* ── Empty state ── */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; padding: 40px;
+  }
+  .empty-icon { font-size: 40px; opacity: .25; }
+  .empty-title { font-size: 17px; font-weight: 600; color: var(--text2); }
+  .empty-sub { font-size: 13px; color: var(--text3); text-align: center; max-width: 360px; line-height: 1.65; }
+  .suggestions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    width: 100%; max-width: 580px; margin-top: 6px;
+  }
+  .suggestion {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 11px 13px; cursor: pointer;
+    text-align: left; font-size: 12px; color: var(--text2); line-height: 1.5;
+    transition: all .15s;
+  }
+  .suggestion:hover { border-color: var(--accent); color: var(--text); background: var(--surface2); }
+
+  /* ── Messages ── */
+  .msg { display: flex; gap: 11px; }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .avatar.ai   { background: var(--accent-bg); color: var(--accent); border: 1px solid rgba(204,120,92,0.2); }
+  .avatar.user { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(155,142,196,0.2); }
+
+  .bubble {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px 15px; font-size: 13px;
+    line-height: 1.7; max-width: 650px;
+  }
+  .msg.user .bubble {
+    background: var(--bg3); border-color: var(--border2); color: var(--text);
+  }
+  .bubble strong { font-weight: 600; color: var(--text); }
+  .bubble p  { margin-bottom: 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul { margin: 6px 0 8px 18px; }
+  .bubble li { margin-bottom: 4px; color: var(--text2); }
+  .bubble code {
+    background: var(--bg4); padding: 1px 6px; border-radius: var(--radius-xs);
+    font-family: 'SFMono-Regular', Consolas, monospace; font-size: 12px; color: var(--accent);
+  }
+
+  /* Code chips */
+  .code-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 5px 10px; font-size: 12px;
+    cursor: pointer; transition: all .15s; user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); background: var(--accent-bg); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .chip-code { font-family: 'SFMono-Regular', Consolas, monospace; font-weight: 600; color: var(--accent); }
+  .chip-desc { color: var(--text2); }
+
+  /* RAG indicator */
+  .rag-badge {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px;
+    padding: 3px 9px; border-radius: 20px; margin-top: 8px;
+    background: var(--teal-bg); color: var(--teal); border: 1px solid rgba(77,168,154,0.2);
+  }
+
+  /* Confidence */
+  .conf {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px;
+    padding: 3px 9px; border-radius: 20px; margin-top: 8px; font-weight: 500;
+  }
+  .conf.high   { background: var(--green-bg); color: var(--green); }
+  .conf.medium { background: var(--amber-bg); color: var(--amber); }
+
+  /* ── Role buttons ── */
+  .role-btns { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 5px; }
+  .role-btn {
+    font-size: 11px; padding: 4px 9px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text2); transition: all .15s; font-weight: 500;
+  }
+  .role-btn:hover { background: var(--surface2); color: var(--text); }
+  .role-btn.active { background: var(--accent-bg); border-color: rgba(204,120,92,0.4); color: var(--accent); }
+  .role-desc { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+  /* ── Format buttons ── */
+  .fmt-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+  .fmt-btn {
+    font-size: 11px; padding: 4px 9px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text2); transition: all .15s; font-weight: 500;
+  }
+  .fmt-btn:hover { background: var(--surface2); color: var(--text); }
+  .fmt-btn.active { background: var(--blue-bg); border-color: rgba(107,159,212,0.4); color: var(--blue); }
+
+  /* ── Recent queries ── */
+  .sb-recent { max-height: 140px; overflow-y: auto; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  .recent-item {
+    display: flex; align-items: flex-start; gap: 6px; padding: 5px 8px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: 11px;
+    color: var(--text2); line-height: 1.4; transition: all .12s;
+    border: 1px solid transparent; margin-bottom: 2px;
+  }
+  .recent-item:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+  .recent-num { color: var(--text3); font-size: 10px; flex-shrink: 0; margin-top: 1px; }
+  .recent-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── Button click flash ── */
+  @keyframes btnFlash {
+    0%   { transform: scale(1);    filter: brightness(1); }
+    30%  { transform: scale(0.93); filter: brightness(1.4); }
+    100% { transform: scale(1);    filter: brightness(1); }
+  }
+  .btn-flash { animation: btnFlash .25s ease-out; }
+
+  /* ── Topbar scenarios button active ── */
+  .tbtn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+  /* Message actions */
+  .msg-actions { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+  .act-btn {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text2);
+    display: flex; align-items: center; gap: 4px; transition: all .15s;
+  }
+  .act-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+  .act-btn.save  { background: var(--teal-bg); border-color: rgba(77,168,154,0.3); color: var(--teal); }
+  .act-btn.flag  { background: var(--red-bg);  border-color: rgba(196,112,112,0.3); color: var(--red); }
+  .act-btn.saved { background: var(--teal-bg); color: var(--teal); border-color: var(--teal); cursor: default; }
+
+  /* Typing */
+  .typing { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: bounce 1.3s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  /* ── Input area ── */
+  .input-area {
+    border-top: 1px solid var(--border); padding: 13px 18px;
+    background: var(--bg2); flex-shrink: 0;
+  }
+  .focus-chips { display: flex; gap: 6px; margin-bottom: 9px; flex-wrap: wrap; align-items: center; }
+  .focus-label { font-size: 11px; color: var(--text3); margin-right: 2px; }
+  .fchip {
+    font-size: 11px; padding: 4px 11px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; color: var(--text2); transition: all .15s; font-weight: 500;
+  }
+  .fchip:hover { background: var(--surface2); color: var(--text); }
+  .fchip.on { background: var(--accent-bg); border-color: rgba(204,120,92,0.4); color: var(--accent); }
+
+  .input-row { display: flex; gap: 9px; align-items: flex-end; }
+  textarea {
+    flex: 1; border: 1px solid var(--border2); border-radius: var(--radius);
+    padding: 11px 14px; font-size: 13px; font-family: inherit;
+    resize: none; background: var(--surface); color: var(--text);
+    min-height: 46px; max-height: 140px; line-height: 1.55;
+    transition: border-color .15s;
+  }
+  textarea::placeholder { color: var(--text3); }
+  textarea:focus { outline: none; border-color: var(--accent); background: var(--bg3); }
+
+  .send-btn {
+    width: 46px; height: 46px; border-radius: var(--radius);
+    background: var(--accent); border: none; color: #fff; cursor: pointer;
+    font-size: 16px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background .15s;
+  }
+  .send-btn:hover    { background: var(--accent-dk); }
+  .send-btn:disabled { background: var(--surface3); color: var(--text3); cursor: not-allowed; }
+
+  .hint { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+  /* Status bar */
+  .status-bar {
+    display: flex; align-items: center; gap: 8px; padding: 5px 18px;
+    background: var(--bg2); border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text3);
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .status-dot.off { background: var(--text3); }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 22px 24px; width: 420px;
+    box-shadow: 0 16px 48px rgba(0,0,0,.4);
+  }
+  .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  .modal p  { font-size: 13px; color: var(--text2); margin-bottom: 12px; line-height: 1.6; }
+  .modal textarea { width: 100%; height: 90px; margin-bottom: 12px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  /* ── Corrections Library modal ── */
+  .corrections-modal { width: 680px; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
+  .corrections-modal h3 { margin-bottom: 4px; }
+  .corrections-modal .corr-meta { font-size: 11px; color: var(--text2); margin-bottom: 14px; }
+  .corrections-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+  .corr-card {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+  }
+  .corr-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .corr-card-query { font-size: 12px; color: var(--text2); margin-bottom: 8px; line-height: 1.5;
+    white-space: pre-wrap; max-height: 60px; overflow: hidden; }
+  .corr-card-correction {
+    font-size: 12px; color: var(--accent); background: var(--accent-bg);
+    border: 1px solid rgba(204,120,92,0.2); border-radius: 4px;
+    padding: 6px 10px; white-space: pre-wrap; line-height: 1.5;
+  }
+  .corr-card-evicted { font-size: 12px; color: var(--text2); font-style: italic; }
+  .corr-card-footer { font-size: 11px; color: var(--text2); margin-top: 6px; }
+  .btn-cancel {
+    padding: 7px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); background: var(--surface2);
+    cursor: pointer; font-size: 13px; color: var(--text2);
+  }
+  .btn-cancel:hover { background: var(--surface3); }
+  .btn-submit {
+    padding: 7px 16px; border-radius: var(--radius-sm); border: none;
+    background: var(--red); color: #fff; cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .btn-submit:hover { opacity: .85; }
+
+  /* divider */
+  hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  /* ── Finalize Case floating bar ── */
+  .finalize-bar {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 30px; padding: 8px 8px 8px 18px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.4); z-index: 50;
+    font-size: 13px; color: var(--text2);
+    animation: slideUp .25s ease-out;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateX(-50%) translateY(12px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  .finalize-bar .fin-btn {
+    font-size: 12px; font-weight: 600; padding: 6px 16px;
+    border-radius: 20px; border: none; cursor: pointer; transition: all .15s;
+  }
+  .fin-btn.primary { background: var(--accent); color: #fff; }
+  .fin-btn.primary:hover { background: var(--accent-dk); }
+  .fin-btn.secondary { background: var(--surface3); color: var(--text2); border: 1px solid var(--border2); }
+  .fin-btn.secondary:hover { background: var(--border2); color: var(--text); }
+
+  /* ── Code editor modal ── */
+  .code-editor-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    display: flex; align-items: center; justify-content: center; z-index: 120;
+  }
+  .code-editor-panel {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); width: 660px; max-width: 95vw;
+    max-height: 88vh; display: flex; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .ced-header {
+    padding: 18px 20px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ced-header h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .ced-header p  { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .ced-body { flex: 1; overflow-y: auto; padding: 14px 20px; }
+  .ced-footer {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  /* Code editor table */
+  .ce-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ce-table th {
+    text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+    color: var(--text3); text-transform: uppercase;
+    padding: 6px 8px; border-bottom: 1px solid var(--border2);
+  }
+  .ce-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .ce-table tr:last-child td { border-bottom: none; }
+  .ce-table tr:hover td { background: var(--surface2); }
+  .ce-input {
+    width: 100%; background: transparent; border: 1px solid transparent;
+    border-radius: 4px; padding: 4px 6px; font-size: 13px;
+    color: var(--text); font-family: inherit;
+  }
+  .ce-input:focus { outline: none; border-color: var(--accent); background: var(--bg3); }
+  .ce-code-input { font-family: 'SFMono-Regular', Consolas, monospace; font-weight: 600; color: var(--accent); width: 90px; }
+  .ce-type-select {
+    background: var(--bg3); border: 1px solid transparent; border-radius: 4px;
+    padding: 4px 6px; font-size: 12px; color: var(--text2); cursor: pointer;
+  }
+  .ce-type-select:focus { outline: none; border-color: var(--accent); }
+  .ce-del-btn {
+    width: 24px; height: 24px; border-radius: 4px; border: none;
+    background: transparent; color: var(--text3); cursor: pointer;
+    font-size: 14px; display: flex; align-items: center; justify-content: center;
+    transition: all .12s;
+  }
+  .ce-del-btn:hover { background: var(--red-bg); color: var(--red); }
+  .ce-add-btn {
+    font-size: 12px; padding: 5px 14px; border-radius: 20px;
+    border: 1px solid var(--border2); background: var(--surface2);
+    cursor: pointer; color: var(--text2); transition: all .15s;
+  }
+  .ce-add-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .case-title-input {
+    flex: 1; background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 6px 10px; font-size: 13px;
+    color: var(--text); font-family: inherit;
+  }
+  .case-title-input:focus { outline: none; border-color: var(--accent); }
+  .btn-save-case {
+    padding: 7px 20px; border-radius: var(--radius-sm); border: none;
+    background: var(--accent); color: #fff; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all .15s;
+  }
+  .btn-save-case:hover { background: var(--accent-dk); }
+  .btn-discard-case {
+    padding: 7px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); background: var(--surface2);
+    cursor: pointer; font-size: 13px; color: var(--text2);
+  }
+  .btn-discard-case:hover { background: var(--surface3); }
+
+  /* ── NCCI/MUE Bundling Check panel ── */
+  .ncci-panel {
+    margin-top: 16px; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .ncci-panel-header {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; background: var(--surface2);
+    font-size: 12px; font-weight: 600; color: var(--text2);
+  }
+  .ncci-caveat { font-size: 10px; font-weight: 400; color: var(--text3); text-align: right; }
+  .ncci-findings { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .ncci-finding {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 10px; border-radius: var(--radius-xs); font-size: 12px; line-height: 1.5;
+    border: 1px solid transparent;
+  }
+  .ncci-finding.error   { background: var(--red-bg);   border-color: rgba(196,112,112,0.3); }
+  .ncci-finding.warning { background: var(--amber-bg); border-color: rgba(201,169,90,0.3); }
+  .ncci-finding-badge {
+    flex-shrink: 0; font-size: 9px; font-weight: 700; letter-spacing: .04em;
+    padding: 2px 6px; border-radius: 3px; text-transform: uppercase; margin-top: 1px;
+  }
+  .ncci-finding.error   .ncci-finding-badge { background: var(--red);   color: #1a1a1a; }
+  .ncci-finding.warning .ncci-finding-badge { background: var(--amber); color: #1a1a1a; }
+  .ncci-finding-msg { flex: 1; color: var(--text); }
+  .ncci-clean, .ncci-loading { font-size: 12px; color: var(--text3); padding: 4px 2px; }
+  .ncci-incomplete-banner {
+    font-size: 12px; line-height: 1.5; color: var(--text);
+    background: var(--amber-bg); border: 1px solid rgba(201,169,90,0.35);
+    border-radius: var(--radius-xs); padding: 8px 10px; margin-bottom: 6px;
+  }
+
+  /* ── Medical Necessity panel ── */
+  .revxwalk-chip { font-size: 11px; padding: 4px 11px; border-radius: 20px; border: 1px solid rgba(55,138,221,0.5); background: rgba(55,138,221,0.12); cursor: pointer; color: #85B7EB; transition: all .15s; font-weight: 500; }
+  .revxwalk-chip:hover { background: rgba(55,138,221,0.20); color: #B5D4F4; }
+  .revxwalk-chip.on { background: #185FA5; border-color: #378ADD; color: #E6F1FB; }
+  .revxwalk-caveat { font-size: 10px; font-weight: 400; color: var(--text3); margin-left: auto; }
+  .revxwalk-body { margin: 8px 0 0; border: 1px solid var(--border2); border-radius: 8px; background: var(--surface); padding: 10px 12px 12px; }
+  .revxwalk-body-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: var(--text); }
+  .revxwalk-input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .revxwalk-input { flex: 1; padding: 6px 10px; border: 1px solid var(--border2); border-radius: 6px; background: var(--surface2); color: var(--text); font-family: monospace; font-size: 13px; }
+  .revxwalk-input:focus { outline: none; border-color: var(--accent); }
+  .revxwalk-btn { padding: 6px 14px; border: 1px solid rgba(204,120,92,0.4); border-radius: 6px; background: var(--accent-bg); color: var(--accent); cursor: pointer; font-size: 13px; }
+  .revxwalk-btn:hover { border-color: var(--accent); }
+  .revxwalk-loading, .revxwalk-empty { font-size: 12px; color: var(--text3); padding: 4px 2px; }
+  .revxwalk-summary { font-size: 12px; color: var(--text); margin-bottom: 6px; }
+  .revxwalk-cpts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .revxwalk-cpt { font-family: monospace; font-size: 11px; padding: 2px 6px; border: 1px solid var(--border2); border-radius: 4px; background: var(--surface2); color: var(--text); }
+  .revxwalk-cpt-hidden { display: none; }
+  .revxwalk-more, .revxwalk-less { font-size: 11px; color: var(--accent); cursor: pointer; padding: 2px 6px; }
+  .revxwalk-cites { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; }
+  .revxwalk-cites-label { font-size: 11px; color: var(--text3); margin-right: 2px; }
+  .revxwalk-cite { font-size: 11px; padding: 2px 8px; border: 1px solid var(--border2); border-radius: 10px; background: var(--surface2); color: var(--text); text-decoration: none; }
+  .revxwalk-cite:hover { border-color: var(--accent); }
+  .revxwalk-nopolicy { font-size: 11px; color: var(--text3); font-style: italic; margin-top: 4px; }
+  .mednec-panel {
+    margin-top: 16px; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .mednec-panel-header {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; background: var(--surface2);
+    font-size: 12px; font-weight: 600; color: var(--text2);
+  }
+  .mednec-caveat { font-size: 10px; font-weight: 400; color: var(--text3); text-align: right; }
+  .mednec-findings { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .mednec-finding {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 7px 10px; border-radius: var(--radius-xs); font-size: 12px; line-height: 1.5;
+    border: 1px solid transparent;
+  }
+  .mednec-finding.supported { background: var(--green-bg); border-color: rgba(106,170,122,0.3); }
+  .mednec-finding.review    { background: var(--amber-bg); border-color: rgba(201,169,90,0.3); }
+  .mednec-finding.nopolicy  { background: var(--surface2);  border-color: var(--border2); }
+  .mednec-finding-row { display: flex; align-items: flex-start; gap: 8px; }
+  .mednec-finding-badge {
+    flex-shrink: 0; font-size: 9px; font-weight: 700; letter-spacing: .04em;
+    padding: 2px 6px; border-radius: 3px; text-transform: uppercase; margin-top: 1px;
+  }
+  .mednec-finding.supported .mednec-finding-badge { background: var(--green); color: #1a1a1a; }
+  .mednec-finding.review    .mednec-finding-badge { background: var(--amber); color: #1a1a1a; }
+  .mednec-finding.nopolicy  .mednec-finding-badge { background: var(--text3); color: #1a1a1a; }
+  .mednec-finding-msg { flex: 1; color: var(--text); }
+  .mednec-clean, .mednec-loading { font-size: 12px; color: var(--text3); padding: 4px 2px; }
+  .mednec-cites { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; }
+  .mednec-cites-label { font-size: 11px; color: var(--text3); margin-right: 2px; }
+  .mednec-cite {
+    display: inline-block; padding: 1px 7px; font-size: 11px;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border2); border-radius: var(--radius-xs);
+    text-decoration: none;
+  }
+  .mednec-cite:hover { border-color: var(--green); }
+  .mednec-cite-more {
+    display: inline-block; padding: 1px 7px; font-size: 11px;
+    background: var(--surface2); color: var(--text3);
+    border: 1px solid var(--border2); border-radius: var(--radius-xs);
+    cursor: pointer;
+  }
+  .mednec-cite-less {
+    display: inline-block; padding: 1px 7px; font-size: 11px;
+    background: var(--surface2); color: var(--text3);
+    border: 1px solid var(--border2); border-radius: var(--radius-xs);
+    cursor: pointer;
+  }
+
+  /* ── Codeset parse warning (Finalize & Save modal) ── */
+  .ce-parse-warning {
+    font-size: 12px; line-height: 1.5; color: var(--text);
+    background: var(--amber-bg); border: 1px solid rgba(201,169,90,0.35);
+    border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 12px;
+  }
+
+  /* ── Sidebar cache-state badge (Preloaded Scenarios) ── */
+  .sc-cache-badge {
+    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px;
+    white-space: nowrap;
+  }
+  .sc-cache-badge.cached { background: var(--amber-bg); color: var(--amber); }
+  .sc-cache-badge.live   { background: rgba(80,160,100,0.12); color: #6dbf8a; }
+
+  /* ── Recent Cases Folder System ─────────────────────────────────────────── */
+  .cases-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 2px;
+  }
+  .btn-new-folder {
+    background: none; border: 1px solid var(--border2);
+    color: var(--text3); border-radius: var(--radius-xs);
+    font-size: 10px; padding: 2px 8px; cursor: pointer;
+    transition: border-color .15s, color .15s; font-family: inherit;
+  }
+  .btn-new-folder:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Folder row */
+  .case-folder { margin-bottom: 2px; }
+  .case-folder-header {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 8px; cursor: pointer; border-radius: var(--radius-sm);
+    user-select: none; border: 1px solid transparent;
+    transition: background .12s, border-color .12s;
+  }
+  .case-folder-header:hover { background: var(--surface2); }
+  .case-folder-header.drag-over {
+    border-color: var(--accent) !important;
+    background: var(--accent-bg) !important;
+  }
+  .folder-chevron {
+    font-size: 9px; color: var(--text3);
+    transition: transform .2s; flex-shrink: 0; width: 8px;
+  }
+  .case-folder.open > .case-folder-header .folder-chevron { transform: rotate(90deg); }
+  .folder-icon { font-size: 12px; flex-shrink: 0; }
+  .folder-name {
+    flex: 1; font-size: 11px; color: var(--text2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .folder-name-input {
+    flex: 1; background: var(--bg3); border: 1px solid var(--accent);
+    border-radius: 3px; color: var(--text); font-size: 11px;
+    padding: 1px 5px; outline: none; font-family: inherit;
+  }
+  .folder-count {
+    font-size: 10px; color: var(--text3); background: var(--surface3);
+    border-radius: 8px; padding: 1px 5px; flex-shrink: 0;
+  }
+  .folder-menu-btn {
+    background: none; border: none; color: var(--text3);
+    font-size: 14px; cursor: pointer; padding: 0 2px; line-height: 1;
+    flex-shrink: 0; opacity: 0; transition: opacity .12s, color .12s;
+  }
+  .case-folder-header:hover .folder-menu-btn { opacity: 1; }
+  .folder-menu-btn:hover { color: var(--accent); }
+
+  /* Cases list inside a folder */
+  .folder-cases { display: none; padding: 2px 0 4px 10px; }
+  .case-folder.open > .folder-cases { display: block; }
+
+  /* Individual live case item */
+  .case-item {
+    display: flex; align-items: flex-start; gap: 6px;
+    padding: 7px 8px; border-radius: var(--radius-sm);
+    cursor: pointer; border-left: 2px solid var(--blue);
+    margin-bottom: 3px; border-top: 1px solid transparent;
+    border-right: 1px solid transparent; border-bottom: 1px solid transparent;
+    background: rgba(255,255,255,.015);
+    transition: background .12s, border-color .12s;
+    user-select: none;
+  }
+  .case-item:hover { background: var(--surface2); border-color: var(--border); border-left-color: var(--blue); }
+  .case-item.dragging { opacity: .35; }
+  .case-item.drag-over-item { border-top-color: var(--accent) !important; }
+  .case-item-body { flex: 1; min-width: 0; }
+  .case-item-title {
+    font-size: 12px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .case-item-date { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .case-item-menu {
+    background: none; border: none; color: var(--text3);
+    font-size: 14px; cursor: pointer; padding: 0 1px; line-height: 1;
+    opacity: 0; transition: opacity .12s, color .12s; flex-shrink: 0; margin-top: 1px;
+  }
+  .case-item:hover .case-item-menu { opacity: 1; }
+  .case-item-menu:hover { color: var(--accent); }
+
+  /* Drop placeholder stripe */
+  .drop-placeholder {
+    height: 28px; border: 1px dashed rgba(204,120,92,0.4);
+    border-radius: var(--radius-sm); margin-bottom: 3px;
+    background: var(--accent-bg);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">⚕</div>
+    MedCode AI
+    <span class="logo-sub">ICD-10-CM &amp; CPT · FY2026</span>
+  </div>
+  <div class="topbar-center">
+    <button class="model-btn active-sonnet" id="btn-sonnet" onclick="setModel('sonnet')">
+      ◆ Sonnet
+    </button>
+    <button class="model-btn" id="btn-opus" onclick="setModel('opus')">
+      ◈ Opus
+    </button>
+  </div>
+  <div class="topbar-right">
+    <button class="tbtn" onclick="newCase()">＋ New Case</button>
+    <button class="tbtn" id="btn-bank" onclick="toggleScenarioPanel(this)">📁 Scenarios (<span id="sc-count">0</span>)</button>
+    <button class="tbtn" onclick="openCorrectionsModal()" id="btn-corrections" title="View flagged &amp; corrected responses">🔖 Corrections (<span id="corr-count">0</span>)</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+
+    <!-- Coder Role -->
+    <div class="sb-section">
+      <div class="sb-label">Coder role</div>
+      <div class="role-btns">
+        <button class="role-btn active" id="role-outpatient" onclick="setRole('outpatient')">Outpatient</button>
+        <button class="role-btn" id="role-inpatient" onclick="setRole('inpatient')">Inpatient</button>
+        <button class="role-btn" id="role-auditor"   onclick="setRole('auditor')">Auditor</button>
+      </div>
+      <div class="role-desc" id="role-desc">CPT · modifiers · ASC billing</div>
+    </div>
+
+    <!-- Output Format -->
+    <div class="sb-section">
+      <div class="sb-label">Output format</div>
+      <div class="fmt-btns">
+        <button class="fmt-btn active" id="fmt-full"      onclick="setFormat('full')">Full detail</button>
+        <button class="fmt-btn"        id="fmt-quick"     onclick="setFormat('quick')">Quick codes</button>
+        <button class="fmt-btn"        id="fmt-checklist" onclick="setFormat('checklist')">Checklist</button>
+        <button class="fmt-btn"        id="fmt-denial"    onclick="setFormat('denial')">Denial risk</button>
+      </div>
+    </div>
+
+    <!-- Resizable panes: Recent Queries / Recent Cases / Preloaded Scenarios -->
+    <div class="sb-resizable-group" id="sb-resizable-group">
+
+      <div class="sb-pane" id="pane-recent-cases" style="flex-basis:260px;">
+        <div class="sb-section" style="padding-bottom:6px;">
+          <div class="cases-header">
+            <div class="sb-label" style="margin-bottom:0;display:flex;align-items:center;gap:6px;">
+              Recent Cases
+              <span id="live-badge" style="display:none;font-size:10px;font-weight:700;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(107,159,212,0.3);border-radius:10px;padding:1px 7px;"></span>
+            </div>
+            <button class="btn-new-folder" onclick="createCaseFolder()">+ Folder</button>
+          </div>
+        </div>
+        <div class="sb-scenarios" id="sb-live">
+          <div class="empty-sb" style="font-size:11px;padding:10px;">Saved cases will appear here.</div>
+        </div>
+      </div>
+
+      <div class="sb-drag-handle" data-handle-index="0"><div class="sb-drag-grip"></div></div>
+
+      <div class="sb-pane" id="pane-preloaded" style="flex-basis:260px;">
+        <div class="sb-section" style="padding-bottom:6px;border-top:1px solid var(--border2);margin-top:2px;">
+          <div class="sb-label">Preloaded Scenarios</div>
+          <div class="view-toggle">
+            <button class="vtoggle"        id="vt-service"   onclick="setGrouping('service',this)">By service</button>
+            <button class="vtoggle active" id="vt-procedure" onclick="setGrouping('procedure',this)">By procedure</button>
+          </div>
+        </div>
+        <div class="sb-scenarios" id="sb-scenarios">
+          <div class="empty-sb">Loading preloaded scenarios...</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar width resize handle -->
+    <div class="sb-width-handle" id="sb-width-handle"></div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat">
+    <div class="messages" id="messages">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">⚕</div>
+        <div class="empty-title">MedCode AI</div>
+        <div class="empty-sub">Ask a coding question, paste an op note, or look up a specific code. Backed by 98,186 FY2026 ICD-10-CM codes loaded locally.</div>
+        <div class="suggestions">
+          <button class="suggestion" onclick="fillQuery('Patient has type 2 diabetes with diabetic CKD stage 3. What ICD-10-CM codes and sequencing apply?')">
+            🩺 Diabetes + CKD sequencing
+          </button>
+          <button class="suggestion" onclick="fillQuery('Laparoscopic appendectomy for ruptured appendix with abscess. CPT and ICD-10 codes?')">
+            🔪 Lap appy with rupture
+          </button>
+          <button class="suggestion" onclick="fillQuery('What new ICD-10-CM codes were added in FY2026 for mental health?')">
+            🆕 FY2026 new codes
+          </button>
+          <button class="suggestion" onclick="fillQuery('Hypertensive heart disease with congestive heart failure. Codes and sequencing?')">
+            ❤️ HTN + heart failure
+          </button>
+          <button class="suggestion" onclick="fillQuery('Sepsis due to UTI with acute respiratory failure. Codes, sequencing, and DRG impact?')">
+            🦠 Sepsis from UTI + ARF
+          </button>
+          <button class="suggestion" onclick="fillQuery('Right knee arthroscopic partial medial meniscectomy. CPT code and modifiers?')">
+            🦵 Knee meniscectomy CPT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="focus-chips">
+        <span class="focus-label">Focus:</span>
+        <button class="revxwalk-chip" id="revxwalk-chip" onclick="toggleRevxwalk()" title="Look up covered procedures for a diagnosis">🔎 Covered Procedures</button>
+        <button class="fchip on"  id="fchip-dx"        onclick="toggleFocus('dx')">ICD-10-CM</button>
+        <button class="fchip on"  id="fchip-cpt"       onclick="toggleFocus('cpt')">CPT</button>
+        <button class="fchip"     id="fchip-seq"       onclick="toggleFocus('seq')">Sequencing</button>
+        <button class="fchip"     id="fchip-drg"       onclick="toggleFocus('drg')">DRG / MCC / CC</button>
+        <button class="fchip"     id="fchip-crosswalk" onclick="toggleFocus('crosswalk')">Crosswalk</button>
+        <button class="fchip"     id="fchip-audit"     onclick="toggleFocus('audit')">Audit flags</button>
+      </div>
+      <div class="input-row">
+        <textarea id="query-input"
+          placeholder="Describe the clinical scenario, paste an op note, or ask about a specific code..."
+          rows="2"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendQuery()" title="Send (Enter)">➤</button>
+      </div>
+      <div class="hint">Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+    </div>
+
+    <!-- Reverse Crosswalk: standalone dx -> covered procedures lookup (toggled by #revxwalk-chip in the focus row) -->
+    <div class="revxwalk-body" id="revxwalk-body" style="display:none">
+      <div class="revxwalk-body-head">
+        <span>🔎 Covered Procedures Lookup</span>
+        <span class="revxwalk-caveat">WPS J5 LCD/Article policy; other MACs may vary.</span>
+      </div>
+      <div class="revxwalk-input-row">
+        <input type="text" id="revxwalk-input" class="revxwalk-input"
+          placeholder="Enter one diagnosis code (e.g. E11.9)"
+          onkeydown="if(event.key==='Enter')runRevxwalk()" maxlength="10">
+        <button class="revxwalk-btn" onclick="runRevxwalk()">Look up</button>
+      </div>
+      <div id="revxwalk-results" class="revxwalk-results"></div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Checking RAG status...</span>
+    </div>
+  </div>
+</div>
+
+<!-- Code detail modal -->
+<div class="modal-backdrop" id="code-modal" style="display:none" onclick="closeCodeModal(event)">
+  <div class="modal" style="width:480px" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <div style="font-family:monospace;font-size:22px;font-weight:700;color:var(--accent)" id="cm-code"></div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px" id="cm-type"></div>
+      </div>
+      <button onclick="closeCodeModal()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:2px 6px">✕</button>
+    </div>
+
+    <div id="cm-billable" style="margin-bottom:12px"></div>
+
+    <div id="cm-rationale" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:12px;display:none">
+      <div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em">Why this code was selected</div>
+      <div id="cm-rationale-text"></div>
+    </div>
+
+    <div id="cm-alts" style="margin-bottom:14px"></div>
+
+    <div style="display:flex;gap:8px">
+      <button class="act-btn" style="flex:1;justify-content:center;padding:8px" onclick="askAboutCode()">
+        💬 Ask Claude about this code
+      </button>
+      <button class="act-btn" style="flex:1;justify-content:center;padding:8px" onclick="closeCodeModal()">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="flag-modal" style="display:none">
+  <div class="modal">
+    <h3>🚩 Flag this response</h3>
+    <p>What was wrong or missing? Your correction will be stored and used to improve future answers.</p>
+    <textarea id="correction-input" placeholder="Enter the correct codes or explanation..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitFlag()">Submit correction</button>
+    </div>
+  </div>
+</div>
+
+<!-- Corrections Library modal -->
+<div class="modal-backdrop" id="corrections-modal" style="display:none" onclick="closeCorrectionsModal(event)">
+  <div class="modal corrections-modal" onclick="event.stopPropagation()">
+    <h3>🔖 Corrections Library</h3>
+    <div class="corr-meta" id="corr-meta">Loading…</div>
+    <div class="corrections-list" id="corrections-list"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn-cancel" onclick="closeCorrectionsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finalize Case floating bar (hidden until first AI response) -->
+<div id="finalize-bar" class="finalize-bar" style="display:none">
+  <span>Ready to finalize this case?</span>
+  <button class="fin-btn secondary" onclick="discardCase()">Discard</button>
+  <button class="fin-btn primary"   onclick="openCodeEditor()">⊕ Finalize &amp; Save Case</button>
+</div>
+
+<!-- Code Editor Modal -->
+<div id="code-editor-modal" class="code-editor-modal" style="display:none">
+  <div class="code-editor-panel">
+    <div class="ced-header">
+      <div>
+        <h3>Finalize Case Codeset</h3>
+        <p>Edit, add, or remove codes. This becomes the official record for this case.</p>
+      </div>
+      <button onclick="closeCodeEditor()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:2px 8px">✕</button>
+    </div>
+    <div class="ced-body">
+      <div id="ce-parse-warning" class="ce-parse-warning" style="display:none"></div>
+      <table class="ce-table" id="ce-table">
+        <thead>
+          <tr>
+            <th style="width:95px">Code</th>
+            <th>Description</th>
+            <th style="width:60px">Type</th>
+            <th style="width:32px"></th>
+          </tr>
+        </thead>
+        <tbody id="ce-tbody"></tbody>
+      </table>
+      <button class="ce-add-btn" style="margin-top:10px" onclick="ceAddRow()">＋ Add code</button>
+
+      <div class="ncci-panel">
+        <div class="ncci-panel-header">
+          <span>🛡️ Bundling Check</span>
+          <span class="ncci-caveat">Based on Medicare NCCI edits; commercial payer rules may vary.</span>
+        </div>
+        <div id="ncci-findings" class="ncci-findings">
+          <div class="ncci-clean">No CPT codes in this case yet.</div>
+        </div>
+      </div>
+
+      <div class="mednec-panel">
+        <div class="mednec-panel-header">
+          <span>🩺 Medical Necessity</span>
+          <span class="mednec-caveat">WPS J5 LCD/Article policy; other MACs may vary.</span>
+        </div>
+        <div id="mednec-findings" class="mednec-findings">
+          <div class="mednec-clean">No CPT codes in this case yet.</div>
+        </div>
+      </div>
+    </div>
+    <div class="ced-footer">
+      <input class="case-title-input" id="case-title-input" placeholder="Case title (e.g. 55yo cosmetic facial rejuvenation)" maxlength="80">
+      <button class="btn-discard-case" onclick="closeCodeEditor()">Cancel</button>
+      <button class="btn-discard-case" onclick="discardCase()">Discard Case</button>
+      <button class="btn-save-case"    onclick="saveCase()">💾 Save Case</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentModel  = 'sonnet';
+let currentMode   = 'query';
+let currentRole   = 'outpatient';
+let currentFormat = 'full';
+let isLoading     = false;
+let history       = [];
+let scenarios     = [];
+let scenarioMap   = {};
+let flagTargetId  = null;
+let focus = { dx: true, cpt: true, seq: false, drg: false, crosswalk: false, audit: false };
+let caseActive    = false;   // true after first AI response in a case
+let caseCodes     = [];      // all codes seen across this case's conversation
+let currentCaseId = null;    // set when viewing/re-finalizing an already-saved case (null = new case)
+let qrDescMap     = {};      // accumulated Quick Reference code->desc map across the whole case
+let caseHasUnparsedResponse  = false; // true if any turn in this case had codeset_parsed === false
+let caseHasTruncatedResponse = false; // true if any live turn in this case had truncated === true (more specific than caseHasUnparsedResponse)
+
+const ROLE_CONFIG = {
+  outpatient: {
+    desc:   'CPT · modifiers · ASC billing',
+    prompt: `You are coding for an AMBULATORY SURGERY CENTER (ASC). Focus on:
+- CPT procedure codes with correct modifiers (59, XU, 25, bilateral modifiers)
+- ASC-approved procedures and facility fee billing
+- Medical necessity documentation requirements
+- Bundling rules and NCCI edits
+- Outpatient diagnosis coding (first-listed diagnosis, not principal)`
+  },
+  inpatient: {
+    desc:   'DRG · MCC/CC · principal dx',
+    prompt: `You are coding for an INPATIENT hospital stay. Focus on:
+- MS-DRG assignment and optimization
+- Principal diagnosis selection per UHDDS guidelines
+- MCC (Major Complication/Comorbidity) and CC identification
+- POA (Present on Admission) status
+- ICD-10-PCS procedure codes where applicable
+- Sequencing per ICD-10-CM Official Guidelines for inpatient`
+  },
+  auditor: {
+    desc:   'Compliance · denials · audit risk',
+    prompt: `You are a CODING COMPLIANCE AUDITOR. Focus on:
+- Documentation gaps that would fail a RAC or OIG audit
+- Unbundling risks and NCCI violations
+- Upcoding or downcoding flags
+- Missing specificity (laterality, severity, etiology)
+- Common denial reasons for these code combinations
+- Corrective action recommendations`
+  }
+};
+
+const FORMAT_CONFIG = {
+  full: {
+    prompt: `Structure your response with:
+## Clinical Interpretation
+## Recommended Codes with Rationale (ICD-10-CM then CPT, each with rationale)
+## Sequencing (principal dx first with explanation)
+## Guideline Notes
+## Quick Reference (markdown table: Code | Description | Type)`
+  },
+  quick: {
+    prompt: `Return ONLY a quick reference table and nothing else. No prose, no rationale, no headers except:
+## Quick Reference
+| Code | Description | Type | Billable |
+|------|-------------|------|----------|
+Then list every code. After the table, one line: "Principal Dx: [code]"`
+  },
+  checklist: {
+    prompt: `Format your response as a DOCUMENTATION CHECKLIST. Structure:
+## Codes Applied
+(brief code list)
+## Documentation Checklist
+For each requirement use: ✅ Met | ❌ Missing | ⚠️ Verify
+Check: diagnosis specificity, laterality, severity, imaging guidance method, 
+organism documentation, staging, medical necessity statement, modifier needs.
+## Audit Risk: Low / Medium / High (with one sentence why)`
+  },
+  denial: {
+    prompt: `Lead with DENIAL PREVENTION. Structure:
+## Top Denial Risks
+(numbered list of the 3 most likely denial reasons for these codes)
+## Recommended Codes
+(code list with descriptions)
+## How to Prevent Each Denial
+(specific documentation language or modifier strategies)
+## Payer Notes
+(any Medicare LCD or known payer-specific issues)`
+  }
+};
+
+// ── Role / Format ─────────────────────────────────────────────────────────────
+function setRole(role) {
+  currentRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('role-' + role).classList.add('active');
+  document.getElementById('role-desc').textContent = ROLE_CONFIG[role].desc;
+  flashBtn(document.getElementById('role-' + role));
+}
+
+function setFormat(fmt) {
+  currentFormat = fmt;
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('fmt-' + fmt).classList.add('active');
+  flashBtn(document.getElementById('fmt-' + fmt));
+}
+
+// ── Format post-processor ─────────────────────────────────────────────────────
+// Always cache full detail. Apply format locally on display — no extra API call.
+function applyFormat(raw, fmt) {
+  if (!fmt || fmt === 'full') return raw;
+
+  if (fmt === 'quick') {
+    // Extract just the Quick Reference table + principal dx line
+    const tableMatch = raw.match(/##\s*Quick Reference[\s\S]*?(\|[\s\S]*?)(?=##|$)/i);
+    const seqMatch   = raw.match(/Principal\s*D[xi][ag][^:\n]*:\s*([^\n]+)/i);
+    let out = '## Quick Reference\n';
+    if (tableMatch) {
+      out += tableMatch[1].trim();
+    } else {
+      // Fallback: extract all CODE | desc lines
+      const codeLines = raw.match(/\|\s*[A-Z]\d{2}[\w.]*[^|]*\|[^|]*\|[^|]*\|/g);
+      if (codeLines) {
+        out += '| Code | Description | Type |\n|------|-------------|------|\n';
+        out += codeLines.join('\n');
+      } else {
+        out += '_No code table found — showing full response_\n\n' + raw;
+      }
+    }
+    if (seqMatch) out += `\n\n**Principal Dx:** ${seqMatch[1].trim()}`;
+    return out;
+  }
+
+  if (fmt === 'checklist') {
+    // Extract codes, then build a checklist from guideline notes
+    const codesSection  = raw.match(/##\s*(?:Recommended Codes?|ICD-10|CPT)[\s\S]*?(?=##\s*Sequencing|##\s*Guideline|##\s*Quick|$)/i);
+    const guideSection  = raw.match(/##\s*Guideline Notes?[\s\S]*?(?=##\s*Quick|$)/i);
+    const seqSection    = raw.match(/##\s*Sequencing[\s\S]*?(?=##\s*Guideline|##\s*Quick|$)/i);
+    const tableMatch    = raw.match(/##\s*Quick Reference[\s\S]*?(\|[\s\S]*?)(?=##|$)/i);
+
+    let out = '## Codes Applied\n';
+    if (tableMatch) out += tableMatch[1].trim() + '\n\n';
+
+    out += '## Documentation Checklist\n';
+    // Pull bullet points from guideline notes and convert to checklist items
+    if (guideSection) {
+      const bullets = guideSection[0].match(/[-•]\s+(.+)/g) || [];
+      if (bullets.length) {
+        bullets.forEach(b => {
+          const text = b.replace(/^[-•]\s+/, '').trim();
+          out += `⚠️  Verify: ${text}\n`;
+        });
+      }
+    }
+    // Standard checklist items always included
+    out += `\n**Standard checks:**\n`;
+    out += `⬜  Diagnosis specificity and laterality documented\n`;
+    out += `⬜  Imaging guidance method specified (US vs fluoroscopy)\n`;
+    out += `⬜  Medical necessity statement in chart\n`;
+    out += `⬜  Organism/pathogen documented if infection present\n`;
+    out += `⬜  Modifier needed for bilateral or multiple procedures\n`;
+    out += `⬜  Staging documented for oncology cases\n`;
+
+    if (seqSection) {
+      out += '\n## Sequencing\n';
+      out += seqSection[0].replace(/##\s*Sequencing\s*/, '').trim();
+    }
+    return out;
+  }
+
+  if (fmt === 'denial') {
+    const guideSection = raw.match(/##\s*Guideline Notes?[\s\S]*?(?=##\s*Quick|$)/i);
+    const tableMatch   = raw.match(/##\s*Quick Reference[\s\S]*?(\|[\s\S]*?)(?=##|$)/i);
+    const codesSection = raw.match(/##\s*(?:Recommended Codes?[\s\S]*?)(?=##\s*Sequencing|##\s*Guideline|$)/i);
+
+    let out = '## Top Denial Risks\n';
+    // Extract guideline notes as denial risks
+    if (guideSection) {
+      const bullets = guideSection[0].match(/[-•]\s+(.+)/g) || [];
+      const risks = bullets.slice(0, 3);
+      risks.forEach((b, i) => {
+        const text = b.replace(/^[-•]\s+/, '').trim();
+        out += `${i+1}. **${text}**\n`;
+      });
+    } else {
+      out += '1. **Missing documentation of medical necessity**\n';
+      out += '2. **Incorrect modifier usage**\n';
+      out += '3. **Diagnosis specificity insufficient for payer**\n';
+    }
+
+    out += '\n## Recommended Codes\n';
+    if (tableMatch) out += tableMatch[1].trim();
+
+    out += '\n\n## Prevention Notes\n';
+    out += '- Ensure all diagnoses include required specificity (laterality, severity, etiology)\n';
+    out += '- Verify imaging guidance method is documented and matches CPT selected\n';
+    out += '- Confirm medical necessity is explicit in clinical documentation\n';
+    out += '- Check payer-specific LCD/NCD policies before billing\n';
+
+    return out;
+  }
+
+  return raw;
+}
+
+// ── Button flash feedback ─────────────────────────────────────────────────────
+function flashBtn(el) {
+  if (!el) return;
+  el.classList.remove('btn-flash');
+  void el.offsetWidth; // reflow to restart animation
+  el.classList.add('btn-flash');
+  el.addEventListener('animationend', () => el.classList.remove('btn-flash'), { once: true });
+}
+
+// ── Build system prompt from role + format ────────────────────────────────────
+function buildSystemPrompt(ragNote, focusStr) {
+  const role   = ROLE_CONFIG[currentRole]?.prompt   || ROLE_CONFIG.outpatient.prompt;
+  const fmt    = FORMAT_CONFIG[currentFormat]?.prompt || FORMAT_CONFIG.full.prompt;
+  return `You are a highly experienced medical coding specialist with deep expertise in ICD-10-CM and CPT coding. You follow FY2026 ICD-10-CM guidelines (effective October 1, 2025), CMS rules, and AHA Coding Clinic guidance.
+
+${role}
+
+Active focus: ${focusStr}
+
+${ragNote}
+
+${fmt}
+
+Be precise. A wrong code causes claim denials and audit risk. Use FY2026 codes only.`;
+}
+
+const PLACEHOLDERS = {
+  query:   'Describe the clinical scenario or ask a coding question...',
+  lookup:  'Enter a code (e.g. E11.22) or condition name to look up...',
+  audit:   'Paste the full operative report or clinical note here for coding audit...',
+  changes: 'Ask about FY2026 code additions, deletions, or revisions...',
+};
+
+// Boot
+checkStatus();
+loadScenarios();
+
+// ── Status check ──────────────────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const res  = await fetch('/api/status');
+    const data = await res.json();
+    const dot  = document.getElementById('status-dot');
+    const txt  = document.getElementById('status-text');
+    if (data.rag_ready) {
+      dot.classList.remove('off');
+      txt.textContent = `RAG ready — ${data.code_count.toLocaleString()} ICD-10-CM codes · ${data.cache_count.toLocaleString()} cached entries (all scenarios + cases)`;
+    } else {
+      dot.classList.add('off');
+      txt.textContent = 'RAG not ready — run python3 ingest.py on the server';
+    }
+  } catch {
+    document.getElementById('status-dot').classList.add('off');
+    document.getElementById('status-text').textContent = 'Server not reachable';
+  }
+}
+
+// ── Model ─────────────────────────────────────────────────────────────────────
+function setModel(m) {
+  currentModel = m;
+  document.getElementById('btn-sonnet').className = 'model-btn' + (m==='sonnet' ? ' active-sonnet' : '');
+  document.getElementById('btn-opus').className   = 'model-btn' + (m==='opus'   ? ' active-opus'   : '');
+}
+
+// ── Mode ──────────────────────────────────────────────────────────────────────
+function setMode(mode, el) {
+  currentMode = mode;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('query-input').placeholder = PLACEHOLDERS[mode] || PLACEHOLDERS.query;
+}
+
+// ── Focus chips ───────────────────────────────────────────────────────────────
+function toggleFocus(key) {
+  focus[key] = !focus[key];
+  document.getElementById('fchip-' + key).classList.toggle('on', focus[key]);
+}
+
+function activeFocusList() {
+  const map = {
+    dx: 'ICD-10-CM diagnosis codes', cpt: 'CPT procedure codes',
+    seq: 'sequencing rules and principal diagnosis selection',
+    drg: 'DRG optimization and MCC/CC identification',
+    crosswalk: 'ICD-9 to ICD-10 crosswalk', audit: 'audit flags and documentation gaps',
+  };
+  return Object.keys(focus).filter(k => focus[k]).map(k => map[k]);
+}
+
+// ── Input ─────────────────────────────────────────────────────────────────────
+function fillQuery(text) {
+  document.getElementById('query-input').value = text;
+  document.getElementById('query-input').focus();
+}
+function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendQuery(); } }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,140)+'px'; }
+function newCase() { history = []; caseActive = false; caseCodes = []; caseHasUnparsedResponse = false; caseHasTruncatedResponse = false; document.getElementById('finalize-bar').style.display = 'none'; location.reload(); }
+
+// ── Scenarios panel toggle ────────────────────────────────────────────────────
+function toggleScenarioPanel(btn) {
+  const scenarioSection = document.getElementById('sb-scenarios');
+  const sidebar = document.getElementById('sidebar');
+
+  // If sidebar is collapsed, expand it first
+  if (sidebar.style.width === '0px') {
+    sidebar.style.width = '225px';
+    sidebar.style.minWidth = '225px';
+    btn.classList.add('active');
+    setTimeout(() => scenarioSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
+  } else {
+    // Scroll to scenario section and highlight it briefly
+    scenarioSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scenarioSection.style.transition = 'background .2s';
+    scenarioSection.style.background = 'var(--surface2)';
+    setTimeout(() => { scenarioSection.style.background = ''; }, 600);
+    btn.classList.toggle('active');
+  }
+  flashBtn(btn);
+}
+
+// ── Send ──────────────────────────────────────────────────────────────────────
+async function sendQuery() {
+  if (isLoading) return;
+  const input = document.getElementById('query-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.remove();
+
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+  input.value = ''; input.style.height = 'auto';
+
+  appendMsg('user', text);
+  history.push({ role: 'user', content: text });
+
+  const typingEl = appendTyping();
+
+  try {
+    const res = await fetch('/api/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message:       text,
+        model:         currentModel,
+        focus:         activeFocusList(),
+        history:       history.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
+        role:          currentRole,
+        output_format: currentFormat,
+      }),
+    });
+    const data = await res.json();
+    typingEl.remove();
+
+    if (data.error) {
+      appendMsg('ai', `⚠️ Error: ${data.error}`);
+    } else {
+      // Every successful response is contractually required to carry a
+      // CODESET block (see system prompt) — codeset_parsed === false here is
+      // always a bug signal, never a legitimate "no codes" case.
+      if (data.codeset_parsed === false) caseHasUnparsedResponse = true;
+      if (data.truncated === true) caseHasTruncatedResponse = true;
+      // Always store full response in history for context
+      history.push({
+        role: 'assistant', content: data.response,
+        from_cache: data.from_cache, similarity: data.similarity || 0,
+        source: data.source, served_by: data.served_by,
+        code_flags: data.code_flags || [], billable_check: data.billable_check,
+      });
+      // Apply selected format — works on both cached and live responses
+      const formatted = applyFormat(data.response, currentFormat);
+      const codes = extractCodes(data.response); // always extract from full response
+      const aiMsgId = appendAIMsg(formatted, codes, text, data.rag_used, data.rag_codes, data.from_cache, data.similarity || 0, data.source, data.served_by, data.response, data.code_flags || [], data.billable_check);
+
+      // Enrich descriptions from local DB, then accumulate
+      const enrichedCodes = await enrichCodesFromDB(codes);
+      enrichedCodes.forEach(c => {
+        if (!caseCodes.find(x => x.code === c.code)) caseCodes.push(c);
+      });
+      // Reflect any newly-resolved descriptions in the chip already painted
+      // by appendAIMsg above (it rendered before this fetch resolved, using
+      // whatever extractCodes() found at that moment). Guarded throughout:
+      // by the time enrichCodesFromDB's network round trip completes, the
+      // user may have started a new case, hit Discard, or reloaded a case
+      // (loadCase() does msgs.innerHTML = ''), so the container or an
+      // individual chip may no longer exist. No-op silently rather than
+      // throw — a failure here must never break the live-turn handler.
+      const chipsEl = document.getElementById(`chips-${aiMsgId}`);
+      if (chipsEl) {
+        enrichedCodes.forEach(c => {
+          if (!c.desc || c.desc === '—') return; // never overwrite good text with a placeholder
+          // Raw equality on purpose: both c.code (from enrichCodesFromDB) and
+          // el.dataset.code (from the chip appendAIMsg rendered) trace back to
+          // the same extractCodes() token, so they're byte-identical by
+          // construction — this is NOT independently re-verified here. This is
+          // the same literal-string-equality pattern that produced the bug
+          // this change fixes (and the earlier ** markdown bug in d4ec05f): if
+          // enrichCodesFromDB is ever changed to return codes in a different
+          // form than extractCodes produced, canonicalCode must be applied to
+          // both sides of this comparison too.
+          const chip = [...chipsEl.querySelectorAll('.chip[data-code]')].find(el => el.dataset.code === c.code);
+          const descEl = chip ? chip.querySelector('.chip-desc') : null;
+          if (descEl) descEl.textContent = c.desc;
+        });
+      }
+      if (!caseActive) {
+        caseActive = true;
+        document.getElementById('finalize-bar').style.display = 'flex';
+      }
+    }
+  } catch (err) {
+    typingEl.remove();
+    appendMsg('ai', '⚠️ Could not reach the server. Is app.py running on port 5000?');
+  }
+
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function appendMsg(role, text) {
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `
+    <div class="avatar ${role}">${role==='ai'?'⚕':'👤'}</div>
+    <div class="bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing';
+  div.innerHTML = `
+    <div class="avatar ai">⚕</div>
+    <div class="bubble"><div class="typing">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, similarity, source, servedBy, rawResponse, codeFlags, billableCheck) {
+  const msgs  = document.getElementById('messages');
+  const msgId = 'msg-' + Date.now();
+  const div   = document.createElement('div');
+  div.className = 'msg ai'; div.id = msgId;
+
+  const chipsHtml = codes.length
+    ? `<div class="code-chips" id="chips-${msgId}">${codes.map(c =>
+        `<span class="chip" data-code="${escHtml(c.code)}" data-type="${c.type}" style="cursor:pointer" title="Click for code details">
+          <span class="chip-code">${escHtml(c.code)}</span>
+          <span class="chip-desc">${escHtml(c.desc)}</span>
+          <span class="tag ${c.type==='dx'?'tag-dx':'tag-cpt'}">${c.type.toUpperCase()}</span>
+        </span>`).join('')}</div>` : '';
+
+  const _isCache = source === 'cache' || fromCache;
+  const _isLive  = source === 'live';
+  const sourceHtml = _isCache
+    ? `<span class="rag-badge" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(201,169,90,0.2)">💾 Cache hit (${(similarity*100).toFixed(0)}% match)${servedBy ? ` · ${servedBy}` : ''}</span>`
+    : _isLive
+      ? `<span class="rag-badge" style="background:rgba(80,160,100,0.12);color:#6dbf8a;border-color:rgba(80,160,100,0.2)">🟢 Live${ragUsed ? ` · ${ragCodes} codes from FY2026 DB` : ''}</span>`
+      : ragUsed
+        ? `<span class="rag-badge">⚡ ${ragCodes} codes retrieved from local FY2026 database</span>`
+        : '';
+
+  const autoSaveHtml = '';
+
+  // Reload path (loadCase()) doesn't persist code_flags/billable_check into
+  // the saved case blob yet (same gap from_cache had before it was fixed) —
+  // billableCheck arrives undefined there. Treat that the same as
+  // "unavailable": we genuinely don't know if it was checked, so never
+  // render it as a silent clean pass.
+  const _billableStatus = billableCheck ?? 'unavailable';
+  const hasCodeFlags    = Array.isArray(codeFlags) && codeFlags.length > 0;
+
+  const conf    = hasCodeFlags ? 'medium' : (codes.length >= 2 ? 'high' : 'medium');
+  const confTxt = conf === 'high' ? '✔ High confidence' : '~ Review recommended';
+
+  const advisoryHtml = hasCodeFlags
+    ? codeFlags.map(f => {
+        if (f.ruling === 'header') {
+          // Expandable drill-down (v2 child-suggestion). Collapsed by
+          // default; children are fetched on first expand via
+          // /api/children/<code> and rendered by wireDrillNode() /
+          // toggleDrillNode() below — never preloaded here.
+          return `<div class="drill-node" data-code="${escHtml(f.code)}" style="width:100%;margin-top:2px;">
+            <div class="drill-row" style="cursor:pointer;font-size:11px;color:var(--amber);">
+              ⚠ ${escHtml(f.code)} is a category header — code to higher specificity to bill.
+              <span class="drill-arrow">▸</span> <span class="drill-linktext">show billable options</span>
+            </div>
+            <div class="drill-body" style="display:none;padding-left:10px;margin-top:3px;"></div>
+          </div>`;
+        }
+        const msg = f.message || `Could not verify ${f.code} against the FY2026 code set — check the code.`;
+        return `<div style="width:100%;font-size:11px;color:var(--amber);margin-top:2px;">⚠ ${escHtml(msg)}</div>`;
+      }).join('')
+    : '';
+  const unavailableHtml = (!hasCodeFlags && _billableStatus === 'unavailable')
+    ? `<div style="width:100%;font-size:11px;color:var(--text3);margin-top:2px;">⚠ Billability not checked for this response</div>`
+    : '';
+
+  div.innerHTML = `
+    <div class="avatar ai">⚕</div>
+    <div>
+      <div class="bubble">${markdownToHtml(raw)}${chipsHtml}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+          ${sourceHtml}
+          <span class="conf ${conf}">${confTxt}</span>
+          ${autoSaveHtml}
+        </div>
+        ${advisoryHtml}${unavailableHtml}
+      </div>
+      <div class="msg-actions">
+        ${(()=>{ const _sid = servedBy ? servedBy.replace('sc_','') : null; return _sid
+          ? `<button class="act-btn flag" onclick="flashBtn(this); openFlag(${_sid})">🚩 Flag</button>`
+          : `<button class="act-btn flag" disabled title="Save this case first" style="opacity:0.4;cursor:not-allowed">🚩 Flag</button>`; })()}
+        <button class="act-btn" onclick="flashBtn(this); copyMsg('${msgId}', this)">📋 Copy</button>
+        <button class="act-btn save" onclick="flashBtn(this); saveScenario('${msgId}')">💾 Save</button>
+      </div>
+    </div>`;
+
+  div.dataset.response    = raw;
+  // Separate from dataset.response on purpose: dataset.response is the
+  // on-screen (possibly applyFormat()-stripped) display text — copyMsg()
+  // and the chip-rationale extraction above intentionally keep reading
+  // that one, unchanged. dataset.rawResponse is always the true full
+  // response (data.response at the live-query call site; identical to
+  // `raw` on the loadCase() reload path, which never reformats), and is
+  // what saveScenario() must persist instead.
+  div.dataset.rawResponse = rawResponse ?? raw;
+  div.dataset.query      = originalQuery;
+  div.dataset.codes    = JSON.stringify(codes);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Wire up header-flag drill-down nodes (v2 child-suggestion). Only
+  // top-level nodes exist at append time — nested drill nodes (header
+  // children revealed on expand) are wired by wireDrillBody() when their
+  // parent body is populated.
+  div.querySelectorAll('.drill-node').forEach(node => wireDrillNode(node));
+
+  // Wire up code chip clicks
+  const chipsContainer = document.getElementById(`chips-${msgId}`);
+  if (chipsContainer) {
+    chipsContainer.querySelectorAll('.chip[data-code]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const code = chip.dataset.code;
+        const type = chip.dataset.type;
+        // Try to extract rationale from the raw response for this code
+        const rationaleMatch = raw.match(
+          new RegExp(`\\*\\*${code}\\*\\*[^\\n]*\\n\\s*-?\\s*Rationale:\\s*([^\\n]+)`, 'i')
+        );
+        const rationale = rationaleMatch ? rationaleMatch[1].trim() : null;
+        showCodeDetail(code, type, rationale);
+      });
+    });
+  }
+
+  return msgId;
+}
+
+// ── Child-suggestion drill-down (billable-vs-header v2) ────────────────────
+// State lives entirely in-memory on the DOM node (._drillChildren cache) —
+// no localStorage, nothing persisted into the saved-case blob. Each expand
+// fetches /api/children/<code> exactly once per node; re-collapsing and
+// re-expanding within the same rendered message reuses the cached result
+// and the DOM content that's already there (display:none/block only).
+function wireDrillNode(node) {
+  const row  = node.querySelector(':scope > .drill-row');
+  const body = node.querySelector(':scope > .drill-body');
+  if (!row || !body) return;
+  row.addEventListener('click', () => toggleDrillNode(node, row, body));
+}
+
+async function toggleDrillNode(node, row, body) {
+  const isOpen = body.style.display !== 'none';
+  const arrow  = row.querySelector('.drill-arrow');
+  const link   = row.querySelector('.drill-linktext');
+
+  if (isOpen) {
+    body.style.display = 'none';
+    if (arrow) arrow.textContent = '▸';
+    if (link)  link.textContent  = 'show billable options';
+    return;
+  }
+
+  body.style.display = 'block';
+  if (arrow) arrow.textContent = '▾';
+  if (link)  link.textContent  = 'hide';
+
+  if (node._drillChildren) return; // cached — body content is already rendered
+
+  const code = node.dataset.code;
+  body.innerHTML = `<div style="font-size:11px;color:var(--text3);padding:3px 0;">Loading…</div>`;
+
+  let data = null;
+  try {
+    const resp = await fetch(`/api/children/${encodeURIComponent(code)}`);
+    data = await resp.json();
+  } catch (e) {
+    data = null;
+  }
+
+  if (!data || data.status !== 'ok') {
+    body.innerHTML = `<div style="font-size:11px;color:var(--text3);padding:3px 0;">⚠ Options unavailable</div>`;
+    return; // never cached — leaves the door open to retry on next expand
+  }
+
+  node._drillChildren = data.children || [];
+  body.innerHTML = renderDrillChildren(node._drillChildren);
+  wireDrillBody(body);
+}
+
+function renderDrillChildren(children) {
+  if (!children.length) {
+    return `<div style="font-size:11px;color:var(--text3);padding:3px 0;">No further breakdown available.</div>`;
+  }
+
+  // Locked collapse rule: children.length > 0 && every child billable ->
+  // collapse into a single labeled pick-one picker (S72.21's 16 encounter
+  // leaves, M16.1's laterality set). Labeled from long_desc — short_desc
+  // is truncated to unpickable "7thX" placeholders on these leaves.
+  const allBillable = children.every(c => c.billable === true);
+
+  if (allBillable) {
+    return `<div class="drill-picker">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:3px;">Pick the code matching the documentation:</div>
+      ${children.map(c => `
+        <div class="drill-pick-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:2px 0;">
+          <div style="font-size:11px;"><b>${escHtml(c.code)}</b> — ${escHtml(c.long_desc)}</div>
+          <button class="act-btn drill-copy-btn" data-copy="${escHtml(c.code)}" style="flex:none;padding:1px 6px;">📋</button>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  // Normal row-list: billable children are terminal (copy only); header
+  // children get their own nested drill-node to expand one level deeper.
+  return `<div class="drill-rows">
+    ${children.map(c => {
+      if (c.billable) {
+        return `<div class="drill-row-leaf" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:2px 0;">
+          <div style="font-size:11px;"><b>${escHtml(c.code)}</b> — ${escHtml(c.short_desc)} <span style="color:#6dbf8a;">billable</span></div>
+          <button class="act-btn drill-copy-btn" data-copy="${escHtml(c.code)}" style="flex:none;padding:1px 6px;">📋</button>
+        </div>`;
+      }
+      return `<div class="drill-node" data-code="${escHtml(c.code)}">
+        <div class="drill-row" style="cursor:pointer;font-size:11px;">
+          <b>${escHtml(c.code)}</b> — ${escHtml(c.short_desc)} <span style="color:var(--text3);">header</span>
+          <span class="drill-arrow">▸</span>
+        </div>
+        <div class="drill-body" style="display:none;padding-left:10px;margin-top:2px;"></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function wireDrillBody(body) {
+  body.querySelectorAll('.drill-node').forEach(node => wireDrillNode(node));
+  body.querySelectorAll('.drill-copy-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation(); // never bubble into a parent .drill-row's toggle
+      const code = btn.dataset.copy;
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✓';
+        setTimeout(() => { btn.textContent = orig; }, 1000);
+      }).catch(() => {});
+      // Copy only — this never touches the assigned CODESET in any way.
+    });
+  });
+}
+
+function markdownToHtml(text) {
+  // Split into lines for table detection
+  const lines = text.split('\n');
+  const out   = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Detect markdown table: line with | chars, followed by separator row
+    if (line.includes('|') && i + 1 < lines.length && /^\|?[\s\-|:]+\|/.test(lines[i+1])) {
+      // Parse header
+      const headers = line.split('|').map(h => h.trim()).filter(h => h);
+      i += 2; // skip separator row
+
+      let tableHtml = '<table class="md-table"><thead><tr>';
+      headers.forEach(h => {
+        tableHtml += `<th>${escHtml(h)}</th>`;
+      });
+      tableHtml += '</tr></thead><tbody>';
+
+      // Parse rows until no more table lines
+      while (i < lines.length && lines[i].includes('|')) {
+        const cells = lines[i].split('|').map(c => c.trim()).filter(c => c !== undefined && c !== '');
+        if (cells.length > 0) {
+          tableHtml += '<tr>';
+          cells.forEach(c => {
+            // Apply inline formatting inside cells
+            const formatted = inlineFormat(c);
+            tableHtml += `<td>${formatted}</td>`;
+          });
+          tableHtml += '</tr>';
+        }
+        i++;
+      }
+      tableHtml += '</tbody></table>';
+      out.push(tableHtml);
+      continue;
+    }
+
+    out.push(line);
+    i++;
+  }
+
+  // Rejoin and apply remaining formatting
+  return out.join('\n')
+    .replace(/&(?!amp;|lt;|gt;|quot;|#)/g, '&amp;')
+    .replace(/(?<!<[^>]*)<(?![^>]*>)/g, s => s === '<' ? '&lt;' : s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^#{1,3}\s+(.+)$/gm, '<strong style="display:block;margin:8px 0 4px">$1</strong>')
+    .replace(/^[-•]\s+(.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>').replace(/$/, '</p>');
+}
+
+function inlineFormat(text) {
+  return escHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escAttr(s) {
+  return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;').substring(0,80);
+}
+
+// ── Code extraction ───────────────────────────────────────────────────────────
+// Parse the "Quick Reference" markdown table Claude includes in every response.
+// Canonicalizes a code token for matching between the CODESET line and the
+// model's own Quick Reference table — two independently-formatted renderings
+// of the same code that may or may not include the ICD-10-CM display dot.
+// Developer-confirmed domain knowledge (RHIA-certified): in ICD-10-CM the
+// decimal point always falls immediately after the 3-character category and
+// nowhere else, so stripping it is a bijection on well-formed codes — no two
+// distinct real codes can ever collapse to the same canonical key. CPT/HCPCS
+// codes never contain a dot, so this is a no-op for them. Must be applied on
+// BOTH the write side (parseQuickReferenceDescs) and the lookup side
+// (descFor) so neither side can drift out of sync with the other. Does not
+// touch '-' — that's CPT modifier stripping and is handled separately by
+// each caller before/after canonicalizing.
+function canonicalCode(code) {
+  return String(code || '').trim().toUpperCase().replace(/\./g, '');
+}
+
+// Returns a map of CODE -> description, pulled straight from Claude's own table
+// rather than re-querying the local DB (which has no real CPT descriptions).
+// Walks line-by-line from the "Quick Reference" heading rather than regex-matching
+// the table body directly, since a naive regex can land mid-row on the header line.
+function parseQuickReferenceDescs(text) {
+  const map = {};
+  const lines = text.split('\n');
+  let start = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (/quick reference/i.test(lines[i])) { start = i + 1; break; }
+  }
+  if (start === -1) return map;
+
+  let inTable = false;
+  for (let j = start; j < lines.length; j++) {
+    const line = lines[j].trim();
+    if (!line) { if (inTable) break; else continue; }
+    if (!line.includes('|')) { if (inTable) break; else continue; }
+
+    const cells = line.split('|').map(c => c.trim()).filter(c => c !== '');
+    if (cells.length < 2) continue;
+    const codeCell = cells[0].replace(/\*\*/g, '').trim();
+    const descCell = cells[1];
+
+    // Skip header row ("Code") and separator rows ("---", ":--", etc.)
+    if (/^code$/i.test(codeCell) || /^[-:]+$/.test(codeCell)) { inTable = true; continue; }
+    inTable = true;
+
+    const desc = descCell.replace(/\*\*/g, '').trim();
+    if (codeCell && desc) {
+      map[canonicalCode(codeCell)] = desc;
+      const bare = canonicalCode(codeCell.split('-')[0]);
+      if (!map[bare]) map[bare] = desc;
+    }
+  }
+  return map;
+}
+
+function extractCodes(text) {
+  const out = []; const seen = new Set();
+  // Only parse the structured CODESET block Claude appends to every response
+  const codesetMatch = text.match(/CODESET:\s*\n([\s\S]*?)(?:\n\n|$)/);
+  if (!codesetMatch) return out;
+  const block = codesetMatch[1];
+  const dxLine  = block.match(/^DX:\s*(.+)$/m);
+  const cptLine = block.match(/^CPT:\s*(.+)$/m);
+
+  // Pull real descriptions straight from Claude's own Quick Reference table.
+  // This avoids the local DB's CPT licensing placeholder entirely.
+  const qrDescs = parseQuickReferenceDescs(text);
+  Object.assign(qrDescMap, qrDescs); // accumulate across the whole case so edits later can still resolve
+
+  const descFor = (code) => qrDescMap[canonicalCode(code)]
+    || qrDescMap[canonicalCode(code.split('-')[0])]
+    || '—';
+
+  if (dxLine) {
+    dxLine[1].split(',').map(s => s.trim()).filter(Boolean).forEach(code => {
+      if (!seen.has(code)) { seen.add(code); out.push({ code, desc: descFor(code), type: 'dx' }); }
+    });
+  }
+  if (cptLine) {
+    cptLine[1].split(',').map(s => s.trim()).filter(Boolean).forEach(code => {
+      if (!seen.has(code)) { seen.add(code); out.push({ code, desc: descFor(code), type: 'cpt' }); }
+    });
+  }
+  return out;
+}
+
+// ── Code enrichment from local DB ────────────────────────────────────────────
+// Only used as a FALLBACK now: extractCodes() already fills in real descriptions
+// from Claude's own Quick Reference table. This only fires for codes that still
+// have the placeholder (e.g. table parse missed them, or a code was added by hand
+// later without going through the chat response).
+async function enrichCodesFromDB(codes) {
+  const enriched = await Promise.all(codes.map(async c => {
+    if (c.desc && c.desc !== '—') return c; // already has a real description — leave it alone
+    try {
+      const type = c.type === 'cpt' ? 'cpt' : 'dx';
+      const res  = await fetch(`/api/code/${encodeURIComponent(c.code)}?type=${type}`);
+      if (!res.ok) return c;
+      const data = await res.json();
+      const raw = data.long_desc || '';
+      // Skip the AMA licensing disclaimer — leave placeholder rather than show that text
+      if (raw && !raw.startsWith('CPT codes are published')) return { ...c, desc: raw };
+    } catch {}
+    return c;
+  }));
+  return enriched;
+}
+
+// ── Scenarios ─────────────────────────────────────────────────────────────────
+async function saveScenario(msgId) {
+  const el       = document.getElementById(msgId);
+  // rawResponse is always set by appendAIMsg for any message rendered by
+  // current JS — the fallback to dataset.response only matters for a DOM
+  // node created by pre-fix code still sitting in an unrefreshed tab.
+  const response = el ? (el.dataset.rawResponse || el.dataset.response) : '';
+  const query    = el ? el.dataset.query : '';
+  const codes    = el ? JSON.parse(el.dataset.codes||'[]') : [];
+  const tags     = codes.some(c=>c.type==='cpt') ? ['cpt'] : ['dx'];
+  const btn      = el ? el.querySelector('.act-btn.save') : null;
+  try {
+    await fetch('/api/scenarios', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ title: query.substring(0,60), query, response, codes, tags, role: currentRole }),
+    });
+    if (btn) { btn.textContent='✔ Saved'; btn.classList.add('saved'); btn.disabled=true; }
+    loadScenarios();
+  } catch { alert('Could not save — is the server running?'); }
+}
+
+async function loadScenarios() {
+  try {
+    const res = await fetch('/api/scenarios');
+    scenarios  = await res.json();
+    scenarioMap = {};
+    scenarios.forEach(s => { scenarioMap[s.id] = s; });
+
+    const live   = scenarios.filter(s => s.source === 'live');
+    const warmup = scenarios.filter(s => s.source !== 'live');
+
+    renderLiveCases(live);
+    renderSidebar(warmup);
+
+    const cachedCount = warmup.filter(s => s.cached).length;
+    document.getElementById('sc-count').textContent = `${warmup.length} · ${cachedCount} cached`;
+  } catch {}
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  RECENT CASES — FOLDER SYSTEM
+//  Folders are localStorage-only overlays; cases themselves live in SQLite.
+// ══════════════════════════════════════════════════════════════════════════════
+
+const FOLDER_STORAGE_KEY = 'medcode_case_folders_v1';
+let caseFolders  = [];   // [{ id, name, caseIds:[], open:bool }]
+let dragCaseId   = null; // numeric case id being dragged
+
+function loadCaseFolders() {
+  try { caseFolders = JSON.parse(localStorage.getItem(FOLDER_STORAGE_KEY)) || []; }
+  catch { caseFolders = []; }
+}
+function saveCaseFolders() {
+  localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(caseFolders));
+}
+function genFolderId() {
+  return 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+// ── Create a new folder ──
+function createCaseFolder() {
+  const id = genFolderId();
+  caseFolders.unshift({ id, name: 'New Folder', caseIds: [], open: true });
+  saveCaseFolders();
+  const live = scenarios.filter(s => s.source === 'live');
+  renderLiveCases(live);
+  // Immediately enter rename mode on the new folder
+  setTimeout(() => startFolderRename(id), 30);
+}
+
+// ── Inline folder rename ──
+function startFolderRename(folderId) {
+  const nameEl = document.getElementById('flabel-' + folderId);
+  if (!nameEl) return;
+  const folder = caseFolders.find(f => f.id === folderId);
+  if (!folder) return;
+  const input = document.createElement('input');
+  input.className   = 'folder-name-input';
+  input.value       = folder.name === 'New Folder' ? '' : folder.name;
+  input.placeholder = 'Folder name…';
+  nameEl.replaceWith(input);
+  input.focus(); input.select();
+  const commit = () => {
+    const val = input.value.trim() || 'Untitled';
+    folder.name = val;
+    saveCaseFolders();
+    const live = scenarios.filter(s => s.source === 'live');
+    renderLiveCases(live);
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = folder.name; input.blur(); }
+  });
+}
+
+// ── Toggle folder open / closed ──
+function toggleCaseFolder(folderId) {
+  if (folderId === '__unc__') {
+    const el = document.getElementById('cfolder-__unc__');
+    if (el) el.classList.toggle('open');
+    return;
+  }
+  const folder  = caseFolders.find(f => f.id === folderId);
+  const el      = document.getElementById('cfolder-' + folderId);
+  if (!folder || !el) return;
+  folder.open = !folder.open;
+  saveCaseFolders();
+  el.classList.toggle('open', folder.open);
+}
+
+// ── Folder context menu ──
+function showFolderMenu(e, folderId) {
+  e.stopPropagation();
+  closeContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  menu.innerHTML = `
+    <div class="ctx-item" id="cfm-rename">✎ &nbsp;Rename folder</div>
+    <hr class="ctx-divider">
+    <div class="ctx-item danger" id="cfm-delete">✕ &nbsp;Delete folder</div>`;
+  menu.style.left = Math.min(e.clientX, window.innerWidth  - 170) + 'px';
+  menu.style.top  = Math.min(e.clientY, window.innerHeight - 110) + 'px';
+  document.body.appendChild(menu);
+  activeCtxMenu = menu;
+  menu.querySelector('#cfm-rename').addEventListener('click', () => {
+    closeContextMenu(); startFolderRename(folderId);
+  });
+  menu.querySelector('#cfm-delete').addEventListener('click', () => {
+    closeContextMenu();
+    caseFolders = caseFolders.filter(f => f.id !== folderId);
+    saveCaseFolders();
+    const live = scenarios.filter(s => s.source === 'live');
+    renderLiveCases(live);
+  });
+  setTimeout(() => document.addEventListener('click', closeContextMenu, { once: true }), 10);
+}
+
+// ── Case context menu (extended with Move To) ──
+function showLiveCaseMenu(e, caseId, currentFolderId) {
+  e.stopPropagation();
+  closeContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+
+  // Move-to submenu items
+  let moveHtml = '';
+  caseFolders.forEach(f => {
+    if (f.id !== currentFolderId) {
+      moveHtml += `<div class="ctx-item ctx-move-item" data-folder-id="${f.id}">📁 &nbsp;${escHtml(f.name)}</div>`;
+    }
+  });
+  if (currentFolderId !== '__unc__') {
+    moveHtml += `<div class="ctx-item ctx-move-item" data-folder-id="__unc__">📋 &nbsp;Uncategorized</div>`;
+  }
+  const moveSection = moveHtml
+    ? `<div class="ctx-item" style="color:var(--text3);font-size:10px;padding:4px 12px 2px;cursor:default;letter-spacing:.05em">MOVE TO</div>
+       ${moveHtml}<hr class="ctx-divider">`
+    : '';
+
+  menu.innerHTML = `
+    ${moveSection}
+    <div class="ctx-item" id="clcm-rename">✎ &nbsp;Rename</div>
+    <div class="ctx-item" id="clcm-load">↩ &nbsp;Load query</div>
+    <hr class="ctx-divider">
+    <div class="ctx-item danger" id="clcm-delete">✕ &nbsp;Delete</div>`;
+
+  menu.style.left = Math.min(e.clientX, window.innerWidth  - 175) + 'px';
+  menu.style.top  = Math.min(e.clientY, window.innerHeight - 160) + 'px';
+  document.body.appendChild(menu);
+  activeCtxMenu = menu;
+
+  menu.querySelectorAll('.ctx-move-item').forEach(item => {
+    item.addEventListener('click', () => {
+      closeContextMenu();
+      moveCaseToFolder(caseId, item.dataset.folderId);
+    });
+  });
+  menu.querySelector('#clcm-rename')?.addEventListener('click', () => {
+    closeContextMenu();
+    const row = document.querySelector(`.case-item[data-case-id="${caseId}"]`);
+    if (row) startRename(caseId, row);
+    else { const sc = scenarioMap[caseId]; if (sc) { const newTitle = prompt('Rename:', sc.title); if (newTitle) renameScenario(caseId, newTitle); } }
+  });
+  menu.querySelector('#clcm-load')?.addEventListener('click', () => {
+    closeContextMenu();
+    const sc = scenarioMap[caseId];
+    if (sc?.query) fillQuery(sc.query);
+  });
+  menu.querySelector('#clcm-delete')?.addEventListener('click', () => {
+    closeContextMenu(); deleteScenario(caseId);
+  });
+  setTimeout(() => document.addEventListener('click', closeContextMenu, { once: true }), 10);
+}
+
+// ── Move a case between folders ──
+function moveCaseToFolder(caseId, targetFolderId) {
+  // Remove from all folders
+  caseFolders.forEach(f => { f.caseIds = f.caseIds.filter(id => id !== caseId); });
+  if (targetFolderId !== '__unc__') {
+    const target = caseFolders.find(f => f.id === targetFolderId);
+    if (target && !target.caseIds.includes(caseId)) target.caseIds.push(caseId);
+  }
+  saveCaseFolders();
+  const live = scenarios.filter(s => s.source === 'live');
+  renderLiveCases(live);
+}
+
+// ── Main render for live cases ──
+function renderLiveCases(live) {
+  loadCaseFolders();
+  const el    = document.getElementById('sb-live');
+  const badge = document.getElementById('live-badge');
+
+  if (!live.length) {
+    el.innerHTML = '<div class="empty-sb" style="font-size:11px;padding:10px;">Saved cases will appear here.</div>';
+    badge.style.display = 'none';
+    return;
+  }
+  badge.textContent   = live.length;
+  badge.style.display = 'inline-block';
+
+  // Sort newest first
+  const sorted = [...live].sort((a, b) => b.id - a.id);
+
+  // Determine which case IDs are in a folder
+  const folderedIds = new Set(caseFolders.flatMap(f => f.caseIds));
+  const uncategorized = sorted.filter(c => !folderedIds.has(c.id));
+
+  el.innerHTML = '';
+
+  // Render named folders
+  caseFolders.forEach(folder => {
+    const folderCases = folder.caseIds
+      .map(id => sorted.find(c => c.id === id))
+      .filter(Boolean);
+    el.appendChild(buildFolderEl(folder, folderCases));
+  });
+
+  // Render uncategorized bucket
+  const uncDiv = document.createElement('div');
+  uncDiv.className = 'case-folder' + (true ? ' open' : ''); // always open
+  uncDiv.id = 'cfolder-__unc__';
+  uncDiv.innerHTML = `
+    <div class="case-folder-header"
+         ondragover="onFolderHeaderDragOver(event,'__unc__')"
+         ondragleave="onFolderDragLeave(event)"
+         ondrop="onDropOnFolder(event,'__unc__')"
+         onclick="toggleCaseFolder('__unc__')">
+      <span class="folder-chevron">▶</span>
+      <span class="folder-icon">📋</span>
+      <span class="folder-name" style="color:var(--text3)">Uncategorized</span>
+      <span class="folder-count">${uncategorized.length}</span>
+    </div>
+    <div class="folder-cases" id="fcases-__unc__"></div>`;
+  const uncCasesDiv = uncDiv.querySelector('#fcases-__unc__');
+  uncategorized.forEach(c => uncCasesDiv.appendChild(buildCaseItemEl(c, '__unc__')));
+  wireDropZone(uncCasesDiv, '__unc__');
+  el.appendChild(uncDiv);
+}
+
+function buildFolderEl(folder, cases) {
+  const isOpen = folder.open !== false;
+  const div = document.createElement('div');
+  div.className = 'case-folder' + (isOpen ? ' open' : '');
+  div.id = 'cfolder-' + folder.id;
+  div.innerHTML = `
+    <div class="case-folder-header"
+         ondragover="onFolderHeaderDragOver(event,'${folder.id}')"
+         ondragleave="onFolderDragLeave(event)"
+         ondrop="onDropOnFolder(event,'${folder.id}')"
+         onclick="toggleCaseFolder('${folder.id}')">
+      <span class="folder-chevron">▶</span>
+      <span class="folder-icon">📁</span>
+      <span class="folder-name" id="flabel-${folder.id}">${escHtml(folder.name)}</span>
+      <span class="folder-count">${cases.length}</span>
+      <button class="folder-menu-btn" onclick="showFolderMenu(event,'${folder.id}')">⋮</button>
+    </div>
+    <div class="folder-cases" id="fcases-${folder.id}"></div>`;
+  const casesDiv = div.querySelector(`#fcases-${folder.id}`);
+  cases.forEach(c => casesDiv.appendChild(buildCaseItemEl(c, folder.id)));
+  wireDropZone(casesDiv, folder.id);
+  return div;
+}
+
+async function loadCase(c) {
+  let conversation = [];
+  let finalCodes   = [];
+  try { conversation = (JSON.parse(c.response) || {}).conversation || []; } catch {}
+  try { finalCodes   = JSON.parse(c.codes || '[]'); } catch {}
+
+  history       = conversation.map(m => ({ role: m.role, content: m.content }));
+  caseCodes     = finalCodes.map(x => ({ ...x }));
+  qrDescMap     = {};
+  currentCaseId = c.id;
+  caseActive    = true;
+
+  // Re-derive codeset_parsed for each assistant turn — it was never persisted
+  // to SQLite, so a reloaded case has to ask the backend's one implementation
+  // of has_parseable_codeset() again rather than guessing client-side.
+  caseHasUnparsedResponse = false;
+  // stop_reason was never persisted either, and it's a generation-time fact
+  // that can't be reconstructed after the fact — a reloaded case can't know
+  // whether an old turn was truncated, so this stays false on reload.
+  caseHasTruncatedResponse = false;
+  const assistantTexts = conversation.filter(m => m.role === 'assistant').map(m => m.content);
+  if (assistantTexts.length) {
+    try {
+      const res = await fetch('/api/codeset/check', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texts: assistantTexts }),
+      });
+      if (res.ok) {
+        const checkData = await res.json();
+        caseHasUnparsedResponse = (checkData.parsed || []).some(p => !p);
+      }
+    } catch {}
+  }
+
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+
+  conversation.forEach(m => {
+    if (m.role === 'user') {
+      appendMsg('user', m.content);
+    } else if (m.role === 'assistant') {
+      // m.code_flags / m.billable_check are persisted (history.push(),
+      // ~line 1368) for any case saved after this fix. Cases saved before
+      // it still read undefined here — appendAIMsg() treats missing
+      // billableCheck as "unavailable" (not-checked), never a silent
+      // clean pass, so both eras render correctly with this same call.
+      //
+      // BUG FIX (found while wiring the v2 drill-down): this call was
+      // missing the rawResponse argument, silently shifting code_flags into
+      // the rawResponse slot and billable_check into the codeFlags slot —
+      // Array.isArray(<a string>) is false, so hasCodeFlags was always
+      // false on reload and NO flag/advisory ever rendered post-reload,
+      // regardless of what was persisted. m.content doubles as rawResponse
+      // here (same as the live call site's data.response) since a
+      // reloaded case's content is never reformatted.
+      appendAIMsg(m.content, [], '', false, 0, m.from_cache ?? false, m.similarity ?? 0, m.source ?? undefined, m.served_by ?? undefined, m.content, m.code_flags ?? [], m.billable_check ?? undefined);
+    }
+  });
+
+  renderFinalizedBanner(finalCodes);
+
+  document.getElementById('finalize-bar').style.display = 'flex';
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function renderFinalizedBanner(codes) {
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.id = 'finalized-codeset-banner';
+  div.style.cssText = 'margin:10px 16px;padding:10px 14px;border:1px solid rgba(106,168,79,0.35);background:rgba(106,168,79,0.08);border-radius:8px;';
+  const chips = codes.length
+    ? codes.map(c => `<span class="chip" data-code="${escHtml(c.code)}" data-type="${c.type}" style="cursor:default;">
+        <span class="chip-code">${escHtml(c.code)}</span>
+        <span class="chip-desc">${escHtml(c.desc||'—')}</span>
+        <span class="tag ${c.type==='dx'?'tag-dx':'tag-cpt'}">${(c.type||'dx').toUpperCase()}</span>
+      </span>`).join('')
+    : '<span style="color:var(--text3);font-size:12px;">No codes were finalized for this case.</span>';
+  div.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px;">FINALIZED CODESET — this is what was actually saved for this case</div>
+    <div class="code-chips">${chips}</div>`;
+  msgs.insertBefore(div, msgs.firstChild);
+}
+
+function buildCaseItemEl(c, folderId) {
+  const div = document.createElement('div');
+  div.className = 'case-item';
+  div.dataset.caseId   = c.id;
+  div.dataset.folderId = folderId;
+  div.draggable = true;
+  div.innerHTML = `
+    <div class="case-item-body">
+      <div class="case-item-title">${escHtml(c.title)}</div>
+      <div class="case-item-date">${c.created ? c.created.split(' ')[0] : ''}</div>
+    </div>
+    <button class="case-item-menu" title="Options">⋮</button>`;
+  div.querySelector('.case-item-menu').addEventListener('click', e => {
+    showLiveCaseMenu(e, c.id, folderId);
+  });
+  div.addEventListener('click', e => {
+    if (e.target.closest('.case-item-menu')) return;
+    const sc = scenarioMap[c.id];
+    if (sc) loadCase(sc);
+  });
+  div.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    showLiveCaseMenu(e, c.id, folderId);
+  });
+  div.addEventListener('dragstart', e => {
+    dragCaseId = c.id;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => div.classList.add('dragging'), 0);
+  });
+  div.addEventListener('dragend', () => {
+    dragCaseId = null;
+    div.classList.remove('dragging');
+    document.querySelectorAll('.drop-placeholder').forEach(p => p.remove());
+    document.querySelectorAll('.case-folder-header.drag-over').forEach(h => h.classList.remove('drag-over'));
+  });
+  return div;
+}
+
+// ── Drop zone for inside a folder's cases list ──
+function wireDropZone(casesDiv, folderId) {
+  casesDiv.addEventListener('dragover', e => {
+    if (dragCaseId === null) return;
+    e.preventDefault();
+    // Show placeholder at bottom if not already there
+    if (!casesDiv.querySelector('.drop-placeholder')) {
+      const ph = document.createElement('div');
+      ph.className = 'drop-placeholder';
+      casesDiv.appendChild(ph);
+    }
+  });
+  casesDiv.addEventListener('dragleave', e => {
+    if (!casesDiv.contains(e.relatedTarget)) {
+      casesDiv.querySelectorAll('.drop-placeholder').forEach(p => p.remove());
+    }
+  });
+  casesDiv.addEventListener('drop', e => {
+    e.preventDefault();
+    casesDiv.querySelectorAll('.drop-placeholder').forEach(p => p.remove());
+    if (dragCaseId !== null) moveCaseToFolder(dragCaseId, folderId);
+  });
+}
+
+// ── Drag over/leave/drop on folder headers ──
+function onFolderHeaderDragOver(e, folderId) {
+  if (dragCaseId === null) return;
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+function onFolderDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDropOnFolder(e, folderId) {
+  e.preventDefault();
+  e.stopPropagation();
+  e.currentTarget.classList.remove('drag-over');
+  if (dragCaseId !== null) moveCaseToFolder(dragCaseId, folderId);
+}
+
+// Detect service group from title keywords
+function getGroup(s) {
+  const t = (s.title + ' ' + (s.query||'')).toLowerCase();
+  if (t.includes('chemotherapy') || t.includes('infusion') || t.includes('cancer') ||
+      t.includes('tumor') || t.includes('malignant') || t.includes('leukemia') ||
+      t.includes('lymphoma') || t.includes('myeloma') || t.includes('transfusion') ||
+      t.includes('neulasta') || t.includes('zoledronic') || t.includes('bone marrow') ||
+      t.includes('mastectomy') || t.includes('reconstruction') || t.includes('implant') ||
+      t.includes('tissue expander') || t.includes('bronchoscopy') || t.includes('ebus') ||
+      t.includes('brca') || t.includes('oncol'))
+    return 'HemOnc';
+  if (t.includes('wound') || t.includes('ulcer') || t.includes('debridement') ||
+      t.includes('skin graft') || t.includes('wound vac') || t.includes('burn') ||
+      t.includes('hyperbaric') || t.includes('maggot') || t.includes('laceration') ||
+      t.includes('necrotizing'))
+    return 'Wound';
+  if (t.includes('pain') || t.includes('injection') || t.includes('epidural') ||
+      t.includes('nerve block') || t.includes('spinal cord stimulator') ||
+      t.includes('radiofrequency') || t.includes('kyphoplasty') || t.includes('facet') ||
+      t.includes('sacroiliac') || t.includes('intrathecal') || t.includes('piriformis') ||
+      t.includes('stellate') || t.includes('celiac') || t.includes('trigger point'))
+    return 'Pain';
+  return 'Other';
+}
+
+function getProcedureGroup(s) {
+  const t = (s.title + ' ' + (s.query||'')).toLowerCase();
+  if (t.includes('mastectomy') && !t.includes('reconstruction') && !t.includes('expander') && !t.includes('implant'))
+    return 'Mastectomy';
+  if (t.includes('reconstruction') || t.includes('tissue expander') || t.includes('implant exchange') || t.includes('nipple-sparing'))
+    return 'Breast Reconstruction';
+  if (t.includes('bronchoscopy') || t.includes('ebus') || t.includes('transbronchial') || t.includes('lavage') || t.includes('biopsy') && t.includes('lung'))
+    return 'Bronchoscopy / EBUS';
+  if (t.includes('debridement') || t.includes('maggot') || t.includes('hyperbaric'))
+    return 'Debridement';
+  if (t.includes('skin graft') || t.includes('graft') || t.includes('biological skin') || t.includes('substitute'))
+    return 'Skin Grafts';
+  if (t.includes('wound vac') || t.includes('negative pressure'))
+    return 'Wound VAC';
+  if (t.includes('epidural') || t.includes('facet') || t.includes('medial branch'))
+    return 'Epidural / Facet';
+  if (t.includes('nerve block') || t.includes('stellate') || t.includes('celiac') || t.includes('occipital') || t.includes('piriformis') || t.includes('intercostal') || t.includes('sympathetic') || t.includes('genicular'))
+    return 'Nerve Blocks';
+  if (t.includes('spinal cord stimulator') || t.includes('scs'))
+    return 'SCS Procedures';
+  if (t.includes('radiofrequency') || t.includes('ablation') || t.includes('kyphoplasty'))
+    return 'RFA / Ablation';
+  if (t.includes('trigger point') || t.includes('joint injection') || t.includes('hip joint') || t.includes('si joint') || t.includes('sacroiliac'))
+    return 'Joint Injections';
+  if (t.includes('chemotherapy') || t.includes('immunotherapy') || t.includes('targeted therapy') || t.includes('monoclonal'))
+    return 'Chemotherapy';
+  if (t.includes('infusion') || t.includes('transfusion') || t.includes('iron infusion') || t.includes('zoledronic') || t.includes('neulasta'))
+    return 'Infusions';
+  if (t.includes('bone marrow') || t.includes('biopsy'))
+    return 'Biopsy / Staging';
+  if (t.includes('surveillance') || t.includes('follow-up') || t.includes('second opinion') || t.includes('consultation'))
+    return 'Oncology Visits';
+  return 'Other';
+}
+
+const PROCEDURE_ICONS = {
+  'Mastectomy':           '🏥',
+  'Breast Reconstruction':'🔄',
+  'Bronchoscopy / EBUS':  '🫁',
+  'Debridement':          '🩹',
+  'Skin Grafts':          '🩺',
+  'Wound VAC':            '💊',
+  'Epidural / Facet':     '💉',
+  'Nerve Blocks':         '⚡',
+  'SCS Procedures':       '🔋',
+  'RFA / Ablation':       '🔥',
+  'Joint Injections':     '🦵',
+  'Chemotherapy':         '🧪',
+  'Infusions':            '💊',
+  'Biopsy / Staging':     '🔬',
+  'Oncology Visits':      '📋',
+  'Other':                '📁',
+};
+
+let currentGrouping = 'procedure';
+
+function setGrouping(mode, btn) {
+  currentGrouping = mode;
+  document.querySelectorAll('.vtoggle').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  scenarios.forEach(s => {
+    collapsedGroups.add(getGroup(s));
+    collapsedGroups.add(getProcedureGroup(s));
+  });
+  renderSidebar(scenarios.filter(s => s.source !== 'live'));
+}
+
+const GROUP_CONFIG = {
+  'Pain':    { icon: '💉', color: 'var(--purple)' },
+  'Wound':   { icon: '🩹', color: 'var(--teal)' },
+  'HemOnc':  { icon: '🔬', color: 'var(--blue)' },
+  'Other':   { icon: '📋', color: 'var(--text2)' },
+};
+
+// All groups start collapsed — tracked by name so procedure groups collapse too
+const collapsedGroups = new Set(['Pain', 'Wound', 'HemOnc', 'Other',
+  'Mastectomy', 'Breast Reconstruction', 'Bronchoscopy / EBUS',
+  'Debridement', 'Skin Grafts', 'Wound VAC', 'Epidural / Facet',
+  'Nerve Blocks', 'SCS Procedures', 'RFA / Ablation', 'Joint Injections',
+  'Chemotherapy', 'Infusions', 'Biopsy / Staging', 'Oncology Visits', 'Other'
+]);
+
+function renderSidebar(list) {
+  const data = list !== undefined ? list : scenarios.filter(s => s.source !== 'live');
+  const el = document.getElementById('sb-scenarios');
+  if (!data.length) {
+    el.innerHTML = '<div class="empty-sb">No preloaded scenarios.<br>Run cache_warmup.py to load.</div>';
+    return;
+  }
+
+  const groupFn  = currentGrouping === 'procedure' ? getProcedureGroup : getGroup;
+  const iconMap  = currentGrouping === 'procedure' ? PROCEDURE_ICONS : { Pain:'💉', Wound:'🩹', HemOnc:'🔬', Other:'📋' };
+
+  const groups = {};
+  data.forEach(s => {
+    const g = groupFn(s);
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(s);
+  });
+
+  const groupOrder = currentGrouping === 'procedure'
+    ? Object.keys(groups).sort()
+    : ['Pain', 'Wound', 'HemOnc', 'Other'].filter(g => groups[g]);
+
+  let html = '';
+  groupOrder.forEach(gName => {
+    const list = groups[gName];
+    if (!list || !list.length) return;
+    const icon      = iconMap[gName] || '📁';
+    const collapsed = collapsedGroups.has(gName);
+    const chevron   = collapsed ? '›' : '⌄';
+    const safeId    = gName.replace(/[^a-zA-Z0-9]/g, '_');
+
+    html += `
+      <div class="sc-group-header" onclick="toggleGroup('${gName}')" data-group="${gName}">
+        <span>${icon} ${gName}</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="sc-group-count">${list.length}</span>
+          <span class="sc-chevron" id="chev-${safeId}">${chevron}</span>
+        </span>
+      </div>
+      <div class="sc-group-body" id="grp-${safeId}" style="${collapsed ? 'display:none' : ''}">`;
+
+    list.forEach(s => {
+      const tags     = JSON.parse(s.tags || '[]');
+      const tagsHtml = tags.map(t => `<span class="tag tag-${t}">${t.toUpperCase()}</span>`).join('');
+      const flagHtml = s.flagged ? '<span class="tag tag-flag">FLAG</span>' : '';
+      const cacheHtml = s.cached
+        ? '<span class="sc-cache-badge cached" title="Served instantly from cache">💾 instant</span>'
+        : '<span class="sc-cache-badge live" title="No cache entry — runs a live API call">🟢 ~8s</span>';
+      html += `
+        <div class="sc-item" data-id="${s.id}">
+          <div class="sc-title" data-id="${s.id}">${escHtml(s.title)}</div>
+          <div class="sc-meta">${tagsHtml}${flagHtml}${cacheHtml}<span>${s.created.split(' ')[0]}</span></div>
+          <div class="sc-actions">
+            <button class="sc-action-btn rename-btn" data-id="${s.id}" title="Rename">✎</button>
+            <button class="sc-action-btn del danger-btn" data-id="${s.id}" title="Delete">✕</button>
+          </div>
+        </div>`;
+    });
+    html += `</div>`;
+  });
+
+  el.innerHTML = html;
+
+  el.querySelectorAll('.sc-item[data-id]').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.closest('.sc-actions')) return;
+      const sc = scenarioMap[parseInt(item.dataset.id)];
+      if (sc?.query) fillQuery(sc.query);
+      else if (sc?.title) fillQuery(sc.title);
+    });
+    item.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.sc-actions')) return;
+      startRename(parseInt(item.dataset.id), item);
+    });
+    item.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showContextMenu(e.clientX, e.clientY, parseInt(item.dataset.id), item);
+    });
+  });
+  el.querySelectorAll('.rename-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startRename(parseInt(btn.dataset.id), btn.closest('.sc-item'));
+    });
+  });
+  el.querySelectorAll('.danger-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteScenario(parseInt(btn.dataset.id));
+    });
+  });
+}
+
+function toggleGroup(gName) {
+  if (collapsedGroups.has(gName)) {
+    collapsedGroups.delete(gName);
+  } else {
+    collapsedGroups.add(gName);
+  }
+  const safeId = gName.replace(/[^a-zA-Z0-9]/g, '_');
+  const body = document.getElementById('grp-' + safeId);
+  const chev = document.getElementById('chev-' + safeId);
+  if (body) body.style.display = collapsedGroups.has(gName) ? 'none' : '';
+  if (chev) chev.textContent   = collapsedGroups.has(gName) ? '›' : '⌄';
+}
+
+// ── Rename ────────────────────────────────────────────────────────────────────
+function startRename(id, row) {
+  // Support both warmup (.sc-title) and live case (.case-item-title) structures
+  const titleEl = row.querySelector('.sc-title') || row.querySelector('.case-item-title');
+  if (!titleEl) return;
+  const current = scenarioMap[id]?.title || titleEl.textContent.trim();
+  const isLive  = !!row.querySelector('.case-item-title');
+
+  const input = document.createElement('input');
+  input.className = isLive ? 'folder-name-input' : 'sc-title-input';
+  input.style.cssText = isLive ? 'width:100%;font-size:12px;' : '';
+  input.value = current;
+  titleEl.replaceWith(input);
+  input.focus();
+  input.select();
+
+  const commit = async () => {
+    const newTitle = input.value.trim() || current;
+    const newTitleEl = document.createElement('div');
+    newTitleEl.className  = isLive ? 'case-item-title' : 'sc-title';
+    newTitleEl.dataset.id = id;
+    newTitleEl.textContent = newTitle;
+    input.replaceWith(newTitleEl);
+    if (newTitle !== current) {
+      await renameScenario(id, newTitle);
+      if (isLive) loadScenarios();
+    }
+  };
+
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter')  { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = current; input.blur(); }
+  });
+}
+
+async function renameScenario(id, newTitle) {
+  try {
+    await fetch(`/api/scenarios/${id}/rename`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ title: newTitle }),
+    });
+    // Update local map
+    if (scenarioMap[id]) scenarioMap[id].title = newTitle;
+  } catch { console.error('Rename failed'); }
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+async function deleteScenario(id) {
+  const sc = scenarioMap[id];
+  const name = sc?.title || 'this scenario';
+  if (!confirm(`Delete "${name.substring(0,50)}"?`)) return;
+  try {
+    await fetch(`/api/scenarios/${id}`, { method: 'DELETE' });
+    loadScenarios();
+  } catch { alert('Delete failed — is the server running?'); }
+}
+
+// ── Context menu ──────────────────────────────────────────────────────────────
+let activeCtxMenu = null;
+
+function showContextMenu(x, y, id, row) {
+  closeContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  menu.innerHTML = `
+    <div class="ctx-item" id="ctx-rename">✎ &nbsp;Rename</div>
+    <div class="ctx-item" id="ctx-load">↩ &nbsp;Load query</div>
+    <hr class="ctx-divider">
+    <div class="ctx-item danger" id="ctx-delete">✕ &nbsp;Delete</div>`;
+
+  // Position — keep on screen
+  menu.style.left = Math.min(x, window.innerWidth  - 170) + 'px';
+  menu.style.top  = Math.min(y, window.innerHeight - 130) + 'px';
+  document.body.appendChild(menu);
+  activeCtxMenu = menu;
+
+  menu.querySelector('#ctx-rename').addEventListener('click', () => {
+    closeContextMenu(); startRename(id, row);
+  });
+  menu.querySelector('#ctx-load').addEventListener('click', () => {
+    closeContextMenu();
+    const sc = scenarioMap[id];
+    if (sc?.query) fillQuery(sc.query);
+  });
+  menu.querySelector('#ctx-delete').addEventListener('click', () => {
+    closeContextMenu(); deleteScenario(id);
+  });
+
+  // Close on outside click
+  setTimeout(() => document.addEventListener('click', closeContextMenu, { once: true }), 10);
+}
+
+function closeContextMenu() {
+  if (activeCtxMenu) { activeCtxMenu.remove(); activeCtxMenu = null; }
+}
+
+// ── Code chip click → lookup modal ───────────────────────────────────────────
+let activeCodeModal = null;
+
+async function showCodeDetail(code, type, rationaleText) {
+  activeCodeModal = code;
+
+  document.getElementById('cm-code').textContent = code;
+  document.getElementById('cm-type').textContent = type === 'dx'
+    ? 'ICD-10-CM Diagnosis Code' : 'CPT Procedure Code';
+  document.getElementById('cm-billable').innerHTML = '';
+  document.getElementById('cm-alts').innerHTML     = '';
+
+  // Show rationale immediately — don't wait for API
+  const ratDiv  = document.getElementById('cm-rationale');
+  const ratText = document.getElementById('cm-rationale-text');
+  if (rationaleText) {
+    ratDiv.style.display = '';
+    ratText.textContent  = rationaleText;
+  } else {
+    ratDiv.style.display = 'none';
+  }
+
+  document.getElementById('code-modal').style.display = 'flex';
+
+  try {
+    const res  = await fetch(`/api/code/${encodeURIComponent(code)}?type=${type}`);
+    const data = await res.json();
+
+    // Billable badge
+    if (data.source === 'cpt') {
+      document.getElementById('cm-billable').innerHTML =
+        '<span class="conf high">✔ CPT Procedure Code — billable when medically necessary</span>';
+    } else if (data.billable === true) {
+      document.getElementById('cm-billable').innerHTML =
+        '<span class="conf high">✔ Billable — may be reported directly</span>';
+    } else if (data.billable === false) {
+      document.getElementById('cm-billable').innerHTML =
+        '<span class="conf medium">⚠ Header code — not directly billable, use a more specific code</span>';
+    }
+
+    // Alternatives / related codes
+    const alts = data.alternatives || [];
+    if (alts.length > 0) {
+      let altHtml = '<div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Related codes to consider</div>';
+      altHtml += alts.map(a =>
+        `<div style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="font-family:monospace;font-weight:600;color:var(--blue);font-size:12px;flex-shrink:0">${escHtml(a.code)}</span>
+          <span style="font-size:12px;color:var(--text2)">${escHtml(a.desc)}</span>
+        </div>`).join('');
+      document.getElementById('cm-alts').innerHTML = altHtml;
+    } else if (data.source === 'cpt') {
+      document.getElementById('cm-alts').innerHTML =
+        '<div style="font-size:12px;color:var(--text3)">Click "Ask Claude" for related CPT codes, bundling rules, and modifier guidance.</div>';
+    }
+
+  } catch {
+    document.getElementById('cm-billable').innerHTML =
+      '<span style="font-size:12px;color:var(--text3)">Could not load details</span>';
+  }
+}
+
+function closeCodeModal(e) {
+  if (e && e.target !== document.getElementById('code-modal')) return;
+  document.getElementById('code-modal').style.display = 'none';
+  activeCodeModal = null;
+}
+
+function askAboutCode() {
+  if (!activeCodeModal) return;
+  const code = activeCodeModal;
+  const type = document.getElementById('cm-type').textContent;
+  const isCpt = type.includes('CPT');
+  closeCodeModal();
+  document.getElementById('code-modal').style.display = 'none';
+  if (isCpt) {
+    fillQuery(`Tell me everything about CPT code ${code} — full description, when to use it vs similar codes, required modifiers, bundling rules, and common denial reasons.`);
+  } else {
+    fillQuery(`Tell me everything about ICD-10-CM code ${code} — full description, when to use it, sequencing rules, CC/MCC status, common coding errors, and what additional codes are typically required with it.`);
+  }
+}
+
+// ── Corrections Library ──────────────────────────────────────────────────────
+async function openCorrectionsModal() {
+  document.getElementById('corrections-modal').style.display = 'flex';
+  const list = document.getElementById('corrections-list');
+  const meta = document.getElementById('corr-meta');
+  list.innerHTML = '<div style="color:var(--text2);font-size:13px;">Loading…</div>';
+  try {
+    const res  = await fetch('/api/scenarios/flagged');
+    const rows = await res.json();
+    document.getElementById('corr-count').textContent = rows.length;
+    meta.textContent = rows.length === 0
+      ? 'No flagged cases yet.'
+      : `${rows.length} flagged case${rows.length === 1 ? '' : 's'}`;
+    if (!rows.length) { list.innerHTML = '<div class="empty-sb" style="padding:20px 0;">No corrections yet. Flag a response using the 🚩 button to add one.</div>'; return; }
+    list.innerHTML = rows.map(r => {
+      const corrHtml = r.correct
+        ? `<div class="corr-card-correction"><strong>Correction:</strong> ${escHtml(r.correct)}</div>`
+        : `<div class="corr-card-evicted">⚠️ Flagged as incorrect — no correction provided. Cache entry evicted; future similar queries go live.</div>`;
+      return `<div class="corr-card">
+        <div class="corr-card-title">${escHtml(r.title)}</div>
+        <div class="corr-card-query">${escHtml(r.query)}</div>
+        ${corrHtml}
+        <div class="corr-card-footer">ID: sc_${r.id} · ${r.created.split(' ')[0]}</div>
+      </div>`;
+    }).join('');
+  } catch(err) {
+    list.innerHTML = `<div style="color:var(--accent)">Failed to load: ${escHtml(err.message)}</div>`;
+  }
+}
+function closeCorrectionsModal(e) {
+  if (e && e.target !== document.getElementById('corrections-modal')) return;
+  document.getElementById('corrections-modal').style.display = 'none';
+}
+
+// ── Flag modal ────────────────────────────────────────────────────────────────
+function openFlag(scenarioId) {
+  flagTargetId = scenarioId;
+  document.getElementById('correction-input').value = '';
+  document.getElementById('flag-modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('flag-modal').style.display='none'; flagTargetId=null; }
+async function submitFlag() {
+  const correction = document.getElementById('correction-input').value.trim();
+  const btn = document.querySelector('.btn-submit');
+  if (btn) { btn.textContent = 'Saving...'; btn.disabled = true; }
+  try {
+    const res = await fetch(`/api/scenarios/${flagTargetId}/flag`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ correction }),
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      alert(`Flag failed (HTTP ${res.status}): ${txt}`);
+      if (btn) { btn.textContent = 'Submit correction'; btn.disabled = false; }
+      return;
+    }
+    closeModal();
+  } catch (err) {
+    alert(`Flag failed: ${err.message}`);
+    if (btn) { btn.textContent = 'Submit correction'; btn.disabled = false; }
+  }
+}
+
+// ── Finalize Case ─────────────────────────────────────────────────────────────
+function openCodeEditor() {
+  // Populate editor with all codes seen across this conversation
+  renderCeTable([...caseCodes]);
+
+  // Pre-fill title from first user message
+  const firstMsg = history.find(m => m.role === 'user');
+  const suggested = firstMsg ? firstMsg.content.substring(0, 70) : 'Case';
+  document.getElementById('case-title-input').value = suggested;
+
+  // Truncation is the more specific diagnosis — show it in preference to the
+  // generic "couldn't parse a codeset" warning when both are true (which will
+  // usually be the case, since a truncated response almost never reaches its
+  // CODESET block).
+  const warningEl = document.getElementById('ce-parse-warning');
+  if (warningEl) {
+    if (caseHasTruncatedResponse) {
+      warningEl.textContent = '⚠️ Response was cut off before completion — the model hit its output limit. Codes are likely incomplete. Re-run this query before relying on it.';
+      warningEl.style.display = 'block';
+    } else if (caseHasUnparsedResponse) {
+      warningEl.textContent = '⚠️ Could not parse a codeset from one or more responses in this case. Codes may be missing — review the conversation before saving.';
+      warningEl.style.display = 'block';
+    } else {
+      warningEl.style.display = 'none';
+    }
+  }
+
+  document.getElementById('code-editor-modal').style.display = 'flex';
+  runBundlingCheck();
+  runMednecCheck();
+}
+
+function closeCodeEditor() {
+  document.getElementById('code-editor-modal').style.display = 'none';
+}
+
+function renderCeTable(codes) {
+  const tbody = document.getElementById('ce-tbody');
+  tbody.innerHTML = '';
+  codes.forEach((c, i) => ceAddRowData(c.code, c.desc, c.type));
+}
+
+function ceAddRowData(code, desc, type) {
+  const tbody = document.getElementById('ce-tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="ce-input ce-code-input" value="${escHtml(code)}" placeholder="Code"></td>
+    <td><input class="ce-input ce-desc-input" value="${escHtml(desc)}" placeholder="Description" style="width:100%"></td>
+    <td>
+      <select class="ce-type-select">
+        <option value="dx"  ${type==='dx'  ? 'selected':''}>DX</option>
+        <option value="cpt" ${type==='cpt' ? 'selected':''}>CPT</option>
+      </select>
+    </td>
+    <td><button class="ce-del-btn" title="Remove" onclick="ceDeleteRow(this)">✕</button></td>`;
+  tbody.appendChild(tr);
+
+  const codeInput = tr.querySelector('.ce-code-input');
+  const descInput = tr.querySelector('.ce-desc-input');
+  const typeSelect = tr.querySelector('.ce-type-select');
+
+  // If desc is placeholder or AMA disclaimer, fetch from DB immediately
+  const needsFetch = !desc || desc === '—' || desc.startsWith('CPT codes are published');
+  if (code && needsFetch) {
+    ceLookupDesc(code, type, descInput);
+  }
+
+  // Re-resolve description whenever code or type changes — check the
+  // accumulated Quick Reference map first (real text), DB only as fallback.
+  let lookupTimer = null;
+  const resolveDesc = (c, t) => {
+    const fromQr = qrDescMap[canonicalCode(c)] || qrDescMap[canonicalCode(c.split('-')[0])];
+    if (fromQr) { descInput.value = fromQr; return; }
+    if (c.length >= 4) ceLookupDesc(c, t, descInput);
+  };
+  const triggerLookup = () => {
+    clearTimeout(lookupTimer);
+    lookupTimer = setTimeout(() => {
+      resolveDesc(codeInput.value.trim().toUpperCase(), typeSelect.value);
+      runBundlingCheck();
+      runMednecCheck();
+    }, 600);
+  };
+  codeInput.addEventListener('input', triggerLookup);
+  typeSelect.addEventListener('change', () => {
+    resolveDesc(codeInput.value.trim().toUpperCase(), typeSelect.value);
+    runBundlingCheck();
+    runMednecCheck();
+  });
+}
+
+function ceDeleteRow(btn) {
+  btn.closest('tr').remove();
+  runBundlingCheck();
+  runMednecCheck();
+}
+
+async function ceLookupDesc(code, type, descInput) {
+  try {
+    descInput.placeholder = 'Looking up…';
+    const res  = await fetch(`/api/code/${encodeURIComponent(code)}?type=${type}`);
+    if (!res.ok) { descInput.placeholder = 'Description'; return; }
+    const data = await res.json();
+    // Use long_desc; skip AMA disclaimer text for CPT
+    const raw = data.long_desc || data.description || '';
+    const fromQr = qrDescMap[canonicalCode(code)] || qrDescMap[canonicalCode(code.split('-')[0])];
+    if (raw && !raw.startsWith('CPT codes are published')) {
+      descInput.value = raw;
+    } else if (fromQr) {
+      descInput.value = fromQr;
+    } else if (type === 'cpt' && data.short_desc) {
+      descInput.value = data.short_desc;
+    } else {
+      descInput.placeholder = 'Description not found';
+    }
+  } catch {
+    descInput.placeholder = 'Description';
+  }
+}
+
+function ceAddRow() {
+  ceAddRowData('', '', 'dx');
+  const rows = document.querySelectorAll('#ce-tbody tr');
+  if (rows.length) rows[rows.length-1].querySelector('.ce-code-input').focus();
+}
+
+function getFinalCodes() {
+  const rows = document.querySelectorAll('#ce-tbody tr');
+  const codes = [];
+  rows.forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    const sel    = tr.querySelector('select');
+    const code   = inputs[0]?.value.trim().toUpperCase();
+    const desc   = inputs[1]?.value.trim();
+    const type   = sel?.value || 'dx';
+    if (code) codes.push({ code, desc, type });
+  });
+  return codes;
+}
+
+// ── NCCI/MUE Bundling Check ──────────────────────────────────────────────────
+let ncciCheckSeq = 0;
+const NCCI_INCOMPLETE_BANNER = '<div class="ncci-incomplete-banner">⚠️ Incomplete codeset — one or more responses in this case had no parseable codeset, so some codes may be missing from this check. Any conflicts shown below are real; absence of conflicts does not mean this case is clean.</div>';
+
+async function runBundlingCheck() {
+  const panel = document.getElementById('ncci-findings');
+  if (!panel) return;
+
+  const banner   = caseHasUnparsedResponse ? NCCI_INCOMPLETE_BANNER : '';
+  const cptCodes = getFinalCodes().filter(c => c.type === 'cpt').map(c => c.code);
+  const mySeq = ++ncciCheckSeq; // guard against a stale response landing after a newer edit
+
+  if (cptCodes.length === 0) {
+    panel.innerHTML = banner || '<div class="ncci-clean">No CPT codes in this case yet.</div>';
+    return;
+  }
+
+  panel.innerHTML = banner + '<div class="ncci-loading">Checking NCCI bundling rules…</div>';
+
+  try {
+    const res = await fetch('/api/ncci/check', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codes: cptCodes }),
+    });
+    if (mySeq !== ncciCheckSeq) return;
+    if (!res.ok) { panel.innerHTML = banner + '<div class="ncci-clean">Bundling check unavailable.</div>'; return; }
+    const data = await res.json();
+    renderNcciFindings(data.findings || []);
+  } catch {
+    if (mySeq !== ncciCheckSeq) return;
+    panel.innerHTML = banner + '<div class="ncci-clean">Bundling check unavailable — is the server running?</div>';
+  }
+}
+
+// ── Medical Necessity Check ─────────────────────────────────────────────────
+let mednecCheckSeq = 0;
+
+function renderMednecCitations(citations) {
+  const pill = (c, hidden) => `<a class="mednec-cite${hidden ? ' mednec-cite-hidden' : ''}"${hidden ? ' style="display:none"' : ''} href="https://www.cms.gov/medicare-coverage-database/view/lcd.aspx?lcdId=${encodeURIComponent(c.lcd_id)}" target="_blank" rel="noopener">${escHtml(c.lcd)}</a>`;
+
+  if (citations.length <= 3) {
+    return `<div class="mednec-cites"><span class="mednec-cites-label">Policies:</span>${citations.map(c => pill(c, false)).join('')}</div>`;
+  }
+  const shown = citations.slice(0, 3).map(c => pill(c, false)).join('');
+  const rest  = citations.slice(3).map(c => pill(c, true)).join('');
+  const moreControl = `<span class="mednec-cite-more" onclick="const box=this.closest('.mednec-cites'); box.querySelectorAll('.mednec-cite-hidden').forEach(el=>el.style.display='inline-block'); box.querySelector('.mednec-cite-less').style.display='inline-block'; this.style.display='none';">+ ${citations.length - 3} more</span>`;
+  const lessControl = `<span class="mednec-cite-less" style="display:none" onclick="const box=this.closest('.mednec-cites'); box.querySelectorAll('.mednec-cite-hidden').forEach(el=>el.style.display='none'); box.querySelector('.mednec-cite-more').style.display='inline-block'; this.style.display='none';">show less</span>`;
+  return `<div class="mednec-cites"><span class="mednec-cites-label">Policies:</span>${shown}${moreControl}${rest}${lessControl}</div>`;
+}
+
+function renderMednecFinding(cpt, data) {
+  const cptEsc    = escHtml(cpt);
+  const nameable  = !data.policy_not_nameable;
+  const citations = (nameable && data.citations && data.citations.length) ? renderMednecCitations(data.citations) : '';
+
+  if (data.outcome === 'supported') {
+    const msg = nameable
+      ? `Dx supports medical necessity for ${cptEsc}.`
+      : `Dx appears in the covered list for ${cptEsc}, but the governing LCD isn't resolvable in this data snapshot.`;
+    return `<div class="mednec-finding supported">
+      <div class="mednec-finding-row"><span class="mednec-finding-badge">OK</span><span class="mednec-finding-msg">${msg}</span></div>
+      ${citations}
+    </div>`;
+  }
+  if (data.outcome === 'not_supported') {
+    const msg = nameable
+      ? `None of this case's diagnoses appear in the covered list for ${cptEsc}. Review before finalizing.`
+      : `None of this case's diagnoses appear in the covered list for ${cptEsc}. Review before finalizing. The governing LCD isn't resolvable in this data snapshot.`;
+    return `<div class="mednec-finding review">
+      <div class="mednec-finding-row"><span class="mednec-finding-badge">REVIEW</span><span class="mednec-finding-msg">${msg}</span></div>
+      ${citations}
+    </div>`;
+  }
+  return `<div class="mednec-finding nopolicy">
+      <div class="mednec-finding-row"><span class="mednec-finding-badge">N/A</span><span class="mednec-finding-msg">No WPS J5 coverage policy was found for ${cptEsc}. Medical necessity could not be checked — this is NOT confirmation of coverage.</span></div>
+    </div>`;
+}
+
+async function runMednecCheck() {
+  const panel = document.getElementById('mednec-findings');
+  if (!panel) return;
+
+  const cptCodes = getFinalCodes().filter(c => c.type === 'cpt').map(c => c.code);
+  const dxCodes  = getFinalCodes().filter(c => c.type === 'dx').map(c => c.code);
+  const mySeq    = ++mednecCheckSeq;
+
+  if (cptCodes.length === 0) {
+    panel.innerHTML = '<div class="mednec-clean">No CPT codes in this case yet.</div>';
+    return;
+  }
+
+  panel.innerHTML = '<div class="mednec-loading">Checking medical necessity…</div>';
+
+  const results = [];
+  for (const cpt of cptCodes) {
+    try {
+      const res = await fetch('/api/mednec/check', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cpt, dx: dxCodes }),
+      });
+      if (mySeq !== mednecCheckSeq) return;
+      if (!res.ok) {
+        results.push(`<div class="mednec-finding nopolicy">
+          <span class="mednec-finding-badge">N/A</span>
+          <span class="mednec-finding-msg">Medical necessity check unavailable for ${escHtml(cpt)}.</span>
+        </div>`);
+        continue;
+      }
+      const data = await res.json();
+      if (mySeq !== mednecCheckSeq) return;
+      results.push(renderMednecFinding(cpt, data));
+    } catch {
+      if (mySeq !== mednecCheckSeq) return;
+      results.push(`<div class="mednec-finding nopolicy">
+          <span class="mednec-finding-badge">N/A</span>
+          <span class="mednec-finding-msg">Medical necessity check unavailable for ${escHtml(cpt)}.</span>
+        </div>`);
+    }
+  }
+  if (mySeq !== mednecCheckSeq) return;
+  panel.innerHTML = results.join('');
+}
+
+let revxwalkSeq = 0;
+const REVXWALK_VISIBLE = 15;
+
+function toggleRevxwalk() {
+  const body = document.getElementById('revxwalk-body');
+  const chip = document.getElementById('revxwalk-chip');
+  const open = body.style.display === 'none';
+  body.style.display = open ? 'block' : 'none';
+  if (chip) chip.classList.toggle('on', open);
+  if (open) document.getElementById('revxwalk-input').focus();
+}
+
+function renderRevxwalkCpts(cpts) {
+  const pill = (c, hidden) => `<span class="revxwalk-cpt${hidden ? ' revxwalk-cpt-hidden' : ''}"${hidden ? ' style="display:none"' : ''}>${escHtml(c)}</span>`;
+  if (cpts.length <= REVXWALK_VISIBLE) {
+    return `<div class="revxwalk-cpts">${cpts.map(c => pill(c, false)).join('')}</div>`;
+  }
+  const shown = cpts.slice(0, REVXWALK_VISIBLE).map(c => pill(c, false)).join('');
+  const rest  = cpts.slice(REVXWALK_VISIBLE).map(c => pill(c, true)).join('');
+  const more = `<span class="revxwalk-more" onclick="const b=this.closest('.revxwalk-cpts');b.querySelectorAll('.revxwalk-cpt-hidden').forEach(e=>e.style.display='inline-block');b.querySelector('.revxwalk-less').style.display='inline-block';this.style.display='none';">+ ${cpts.length - REVXWALK_VISIBLE} more</span>`;
+  const less = `<span class="revxwalk-less" style="display:none" onclick="const b=this.closest('.revxwalk-cpts');b.querySelectorAll('.revxwalk-cpt-hidden').forEach(e=>e.style.display='none');b.querySelector('.revxwalk-more').style.display='inline-block';this.style.display='none';">show less</span>`;
+  return `<div class="revxwalk-cpts">${shown}${more}${rest}${less}</div>`;
+}
+
+function renderRevxwalkCites(citations) {
+  if (!citations || !citations.length) return '';
+  const pills = citations.map(c =>
+    `<a class="revxwalk-cite" href="https://www.cms.gov/medicare-coverage-database/view/lcd.aspx?lcdId=${encodeURIComponent(c.lcd_id)}" target="_blank" rel="noopener">${escHtml(c.lcd)}</a>`
+  ).join('');
+  return `<div class="revxwalk-cites"><span class="revxwalk-cites-label">Policies:</span>${pills}</div>`;
+}
+
+async function runRevxwalk() {
+  const input   = document.getElementById('revxwalk-input');
+  const results = document.getElementById('revxwalk-results');
+  const dx = input.value.trim();
+  if (!dx) { results.innerHTML = ''; return; }
+
+  const mySeq = ++revxwalkSeq;
+  results.innerHTML = '<div class="revxwalk-loading">Looking up covered procedures…</div>';
+
+  try {
+    const res = await fetch('/api/mednec/reverse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dx }),
+    });
+    if (mySeq !== revxwalkSeq) return;
+
+    if (!res.ok) {
+      results.innerHTML = `<div class="revxwalk-empty">No covered procedures found for ${escHtml(dx)} under WPS J5. This is NOT confirmation of non-coverage.</div>`;
+      return;
+    }
+    const data = await res.json();
+    if (mySeq !== revxwalkSeq) return;
+
+    if (data.outcome !== 'procedures_found' || !data.covered_cpts || !data.covered_cpts.length) {
+      results.innerHTML = `<div class="revxwalk-empty">No covered procedures found for ${escHtml(dx)} under WPS J5. This is NOT confirmation of non-coverage.</div>`;
+      return;
+    }
+
+    const summary = `<div class="revxwalk-summary"><strong>${data.covered_cpt_count}</strong> procedure code${data.covered_cpt_count === 1 ? '' : 's'} with WPS J5 policy referencing ${escHtml(dx)}:</div>`;
+    const cites = data.policy_not_nameable
+      ? `<div class="revxwalk-nopolicy">Coverage policy found but not individually nameable for this diagnosis.</div>`
+      : renderRevxwalkCites(data.citations);
+    results.innerHTML = summary + cites + renderRevxwalkCpts(data.covered_cpts);
+  } catch {
+    if (mySeq !== revxwalkSeq) return;
+    results.innerHTML = `<div class="revxwalk-empty">Lookup unavailable. Please try again.</div>`;
+  }
+}
+
+function renderNcciFindings(findings) {
+  const panel  = document.getElementById('ncci-findings');
+  const banner = caseHasUnparsedResponse ? NCCI_INCOMPLETE_BANNER : '';
+
+  // The green "no conflicts" state is forbidden when the codeset may be
+  // incomplete — it must never claim a clean check derived from missing input.
+  if (!findings.length) {
+    panel.innerHTML = banner || '<div class="ncci-clean">✅ No bundling conflicts found.</div>';
+    return;
+  }
+  panel.innerHTML = banner + findings.map(f => `
+    <div class="ncci-finding ${f.severity}">
+      <span class="ncci-finding-badge">${f.severity === 'error' ? 'Conflict' : 'Review'}</span>
+      <span class="ncci-finding-msg">${escHtml(f.message)}</span>
+    </div>`).join('');
+}
+
+async function saveCase() {
+  const finalCodes = getFinalCodes();
+  const title      = document.getElementById('case-title-input').value.trim() || 'Untitled Case';
+  const tags       = finalCodes.some(c => c.type === 'cpt') ? ['dx','cpt'] : ['dx'];
+
+  const btn = document.querySelector('.btn-save-case');
+  btn.textContent = 'Saving...'; btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/cases/save', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        conversation: history,
+        final_codes:  finalCodes,
+        tags,
+        case_id: currentCaseId,
+        role: currentRole,
+      }),
+    });
+    const data = await res.json();
+    if (data.status === 'saved') {
+      closeCodeEditor();
+      document.getElementById('finalize-bar').style.display = 'none';
+      caseActive = false;
+      // Show confirmation in chat
+      const msgs = document.getElementById('messages');
+      const div  = document.createElement('div');
+      div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--green);';
+      div.innerHTML = `✅ Case saved — <strong>${escHtml(title)}</strong> · ${finalCodes.length} final code${finalCodes.length!==1?'s':''}`;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      loadScenarios();
+    }
+  } catch {
+    alert('Save failed — is the server running?');
+  } finally {
+    btn.textContent = '💾 Save Case'; btn.disabled = false;
+  }
+}
+
+function discardCase() {
+  if (!confirm('Discard this case? The conversation will not be saved.')) return;
+  closeCodeEditor();
+  document.getElementById('finalize-bar').style.display = 'none';
+  caseActive  = false;
+  caseCodes   = [];
+  qrDescMap   = {};
+  currentCaseId = null;
+  caseHasUnparsedResponse = false;
+  caseHasTruncatedResponse = false;
+  document.getElementById('finalized-codeset-banner')?.remove();
+  // Show discard note in chat
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--text3);';
+  div.textContent = 'Case discarded — not saved.';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function copyMsg(msgId, btn) {
+  const el = document.getElementById(msgId);
+  if (el) {
+    navigator.clipboard.writeText(el.dataset.response || '').then(() => {
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = '✔ Copied';
+        btn.style.color = 'var(--green)';
+        btn.style.borderColor = 'var(--green)';
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.style.color = '';
+          btn.style.borderColor = '';
+        }, 1800);
+      }
+    }).catch(() => {});
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  RESIZABLE SIDEBAR PANES — Recent Queries / Recent Cases / Preloaded Scenarios
+//  Sizes are session-only: nothing persists across reloads, by design.
+// ══════════════════════════════════════════════════════════════════════════════
+(function initResizableSidebar() {
+  const MIN_PANE_HEIGHT = 60;   // px — no pane can be dragged smaller than this
+  const MIN_SIDEBAR_W   = 180;  // px
+  const MAX_SIDEBAR_W   = 480;  // px
+
+  function initRowHandles() {
+    const handles = document.querySelectorAll('.sb-drag-handle');
+    handles.forEach(handle => {
+      handle.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const idx = parseInt(handle.dataset.handleIndex, 10);
+        const panes = document.querySelectorAll('.sb-pane');
+        const above = panes[idx];
+        const below = panes[idx + 1];
+        if (!above || !below) return;
+
+        const startY = e.clientY;
+        const startAboveH = above.getBoundingClientRect().height;
+        const startBelowH = below.getBoundingClientRect().height;
+
+        handle.classList.add('dragging');
+        document.body.classList.add('resizing-row');
+
+        function onMove(ev) {
+          const dy = ev.clientY - startY;
+          let newAbove = startAboveH + dy;
+          let newBelow = startBelowH - dy;
+
+          if (newAbove < MIN_PANE_HEIGHT) {
+            const deficit = MIN_PANE_HEIGHT - newAbove;
+            newAbove = MIN_PANE_HEIGHT;
+            newBelow -= deficit; // not strictly needed since we clamp below too, but keeps math honest
+          }
+          if (newBelow < MIN_PANE_HEIGHT) {
+            const deficit = MIN_PANE_HEIGHT - newBelow;
+            newBelow = MIN_PANE_HEIGHT;
+            newAbove -= deficit;
+          }
+          if (newAbove < MIN_PANE_HEIGHT) newAbove = MIN_PANE_HEIGHT;
+
+          above.style.flexBasis = newAbove + 'px';
+          below.style.flexBasis = newBelow + 'px';
+        }
+
+        function onUp() {
+          handle.classList.remove('dragging');
+          document.body.classList.remove('resizing-row');
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+        }
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+    });
+  }
+
+  function initWidthHandle() {
+    const handle  = document.getElementById('sb-width-handle');
+    const sidebar = document.getElementById('sidebar');
+    if (!handle || !sidebar) return;
+
+    handle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = sidebar.getBoundingClientRect().width;
+
+      handle.classList.add('dragging');
+      document.body.classList.add('resizing-col');
+      sidebar.style.transition = 'none'; // avoid lag fighting the drag
+
+      function onMove(ev) {
+        let newW = startW + (ev.clientX - startX);
+        newW = Math.max(MIN_SIDEBAR_W, Math.min(MAX_SIDEBAR_W, newW));
+        sidebar.style.width = newW + 'px';
+      }
+      function onUp() {
+        handle.classList.remove('dragging');
+        document.body.classList.remove('resizing-col');
+        sidebar.style.transition = '';
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  }
+
+  initRowHandles();
+  initWidthHandle();
+})();
+
+</script>
+</body>
+</html>

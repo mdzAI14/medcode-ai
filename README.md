@@ -209,14 +209,13 @@ and rejected, open items carried forward — kept alongside the code but not pub
 ## Screenshots
 
 > **[SCREENSHOT PLACEHOLDER — drill-down picker]**
-> `S72.90` expanded into its all-billable picker: one labeled row per encounter-type leaf
-> (`S72.90XA` … `S72.90XS`), each with a copy button, labeled from the full description.
-> This is also the longest-prefix parent rule in action — these leaves sit two characters
-> below `S72.90`, across the phantom `S7290X` rung that has no stored row of its own.
-
-> **[SCREENSHOT PLACEHOLDER — M16 mixed row-list]**
-> `M16` expanded into its 9 children: billable leaves (copy-only) interleaved with header
-> children that carry their own drill arrow for one level deeper.
+> `Z98.89` ("Other specified postprocedural states") flagged as a category header in a
+> live response, expanded into its two billable children (`Z98.890`, `Z98.891`), each
+> with a copy button, labeled from the full description.
+>
+> Header flags fire where ICD-10-CM offers no billable "unspecified" leaf for a category.
+> For most vague documentation the model returns a valid unspecified code directly
+> (`M16.9`, `M17.9`), so the flag is a targeted correction rather than a routine one.
 
 ---
 

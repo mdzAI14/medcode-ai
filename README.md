@@ -208,14 +208,14 @@ and rejected, open items carried forward — kept alongside the code but not pub
 
 ## Screenshots
 
-> **[SCREENSHOT PLACEHOLDER — drill-down picker]**
-> `Z98.89` ("Other specified postprocedural states") flagged as a category header in a
-> live response, expanded into its two billable children (`Z98.890`, `Z98.891`), each
-> with a copy button, labeled from the full description.
->
-> Header flags fire where ICD-10-CM offers no billable "unspecified" leaf for a category.
-> For most vague documentation the model returns a valid unspecified code directly
-> (`M16.9`, `M17.9`), so the flag is a targeted correction rather than a routine one.
+![Drill-down picker: Z98.89 category header expanded into its billable children](docs/images/drilldown-picker-z9889.png)
+
+*A live response flagging `Z98.89` as a category header. Expanding the flag lists every child
+of the category — `Z98.890` and `Z98.891` — so the coder picks the one the documentation
+supports. The Quick Reference table above shows bundled CPT codes struck through as DO NOT
+BILL. Header flags fire where ICD-10-CM offers no billable "unspecified" leaf; for most vague
+documentation the model returns a valid unspecified code directly (`M16.9`, `M17.9`), so the
+flag is a targeted correction rather than a routine one. Excerpted from a longer response.*
 
 ---
 

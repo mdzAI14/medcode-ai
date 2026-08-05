@@ -13,6 +13,7 @@ env/
 # Database & vector store (large, machine-generated)
 scenarios.db
 ncci.db
+mednec.db
 chromadb/
 data/*
 # Runtime dependency: negation.py reads this at parse time; tests need it.
@@ -35,5 +36,8 @@ logs/
 static/
 
 # Timestamped probe output — point-in-time artifacts, not durable fixtures
-eval/probe_results_*
-mednec.db
+eval/probe_results_*.json
+eval/*_results_*.json
+# Retained deliberately as a published eval fixture (see README).
+# Already tracked; this negation documents intent for future readers.
+!eval/false_serve_rate_results_20260716_065330.json

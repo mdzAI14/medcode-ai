@@ -1,0 +1,335 @@
+"""Run a note: one pasted note through medcode-eval's pipeline, under a
+spending cap.
+
+The Pipeline screen (pipeline_screen.py) shows the stored run of
+medcode-eval's pipeline. This module is the one part of that screen that
+calls a model and writes files: it takes a note pasted into the page, runs
+medcode-eval's own pipeline on it, and keeps what came out.
+
+What it uses of medcode-eval, unchanged: `medcode_eval.pipeline.run` (the
+steps: first answer, rules check, support check with lookups, grounding,
+query drafts, record), its model backend and its spending stop. medcode-eval
+is found through MEDCODE_EVAL_DIR, as for the rest of the screen, and
+nothing is written into it.
+
+Rules, all checked before anything is sent:
+
+- Synthetic notes only. The page asks for a tick; this module refuses
+  without it. It cannot tell a synthetic note from a real one, so the rule
+  is the user's to keep.
+- A note that is one of medcode-eval's test cases is refused: that pipeline
+  is not run on its own test set.
+- Two limits in US dollars. A note may cost up to NOTE_USD (the run stops
+  before a request that could pass it; medcode-eval's ledger does that), and
+  all notes together up to TOTAL_USD: a note is not started unless the
+  whole per-note limit still fits under the total.
+- One note at a time.
+
+The key is this app's own (the variable KEY_ENV of its environment, the one
+the app's model buttons use). It is read when a request is made, is kept
+nowhere and is never part of a message or a file.
+
+Everything a run writes goes into one folder per note under RUNS_DIR
+(pipeline_runs/ beside this file unless MEDCODE_PIPELINE_RUNS_DIR names
+another place); git ignores it.
+"""
+
+import importlib
+import json
+import os
+import re
+import threading
+from pathlib import Path
+
+import pipeline_screen as ps
+
+# The settings of medcode-eval's stored run, so that a note run here is
+# comparable with the cases the screen shows. Prices are USD per million
+# tokens and are what the spending stop counts with.
+MODEL = "claude-opus-5-5"
+EFFORT = "medium"
+MAX_TOKENS = 16000
+KEY_ENV = "ANTHROPIC_API_KEY"
+PRICE_IN = 4.0
+PRICE_OUT = 20.0
+
+NOTE_USD_ENV = "MEDCODE_PIPELINE_NOTE_USD"
+NOTE_USD_DEFAULT = 0.75
+TOTAL_USD_ENV = "MEDCODE_PIPELINE_TOTAL_USD"
+TOTAL_USD_DEFAULT = 5.00
+RUNS_DIR_ENV = "MEDCODE_PIPELINE_RUNS_DIR"
+RUNS_DIR_DEFAULT = Path(__file__).resolve().parent / "pipeline_runs"
+
+MIN_CHARS = 40
+MAX_CHARS = 20000
+RUN_ID = re.compile(r"r\d{4,}")
+
+_LOCK = threading.Lock()
+_RUNNING = None     # the id of the note being run now, if any
+_TRANSPORT = None   # the tests put a stand-in here; None means the real API
+
+
+class Refused(Exception):
+    """The note was not run. The message says why. Nothing was sent and
+    nothing was spent."""
+
+
+def runs_dir():
+    raw = os.environ.get(RUNS_DIR_ENV, "").strip()
+    return Path(raw).expanduser() if raw else RUNS_DIR_DEFAULT
+
+
+def _usd(name, default):
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = None
+    if value is None or not 0 < value < 1000:
+        raise Refused("The setting %s must be a number of US dollars above 0." % name)
+    return value
+
+
+def caps():
+    """(the limit for one note, the limit for all notes), in US dollars."""
+    return _usd(NOTE_USD_ENV, NOTE_USD_DEFAULT), _usd(TOTAL_USD_ENV, TOTAL_USD_DEFAULT)
+
+
+def _run_folders(folder):
+    if not folder.is_dir():
+        return []
+    return sorted(d for d in folder.iterdir() if d.is_dir() and RUN_ID.fullmatch(d.name))
+
+
+def _ledger_total(path):
+    """The cost recorded in one ledger file; 0 when there is none. A line
+    that cannot be read raises ValueError: the total would not be known."""
+    if not path.is_file():
+        return 0.0
+    total = 0.0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            cost = json.loads(line)["cost_usd"]
+            if isinstance(cost, bool) or not isinstance(cost, (int, float)) or cost < 0:
+                raise ValueError("cost_usd is not a number")
+            total += float(cost)
+    return total
+
+
+def spent(folder=None):
+    """What all notes run so far have cost, from their ledgers."""
+    folder = runs_dir() if folder is None else folder
+    try:
+        return sum(_ledger_total(d / "ledger.jsonl") for d in _run_folders(folder))
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Refused("A ledger file under %s cannot be read, so what has been spent "
+                      "is not known. Nothing is run until that is put right." % folder.name)
+
+
+def one_space(text):
+    return " ".join(text.split())
+
+
+def which_test_case(root, note, part_b):
+    """The id of the medcode-eval test case that the note is, or None. The
+    note is that case when, with runs of white space counting as one space
+    and letter case ignored, it holds the case's whole note or is a long
+    piece of it."""
+    mine = one_space(note).casefold()
+    for data_dir in ps.PARTS:
+        if not (root / data_dir / "cases").is_dir():
+            continue
+        for case in part_b.load_cases(root / data_dir):
+            theirs = one_space(case["note"]).casefold()
+            if theirs and (theirs in mine or (len(mine) >= 200 and mine in theirs)):
+                return case["id"]
+    return None
+
+
+def next_id(folder):
+    numbers = [int(d.name[1:]) for d in _run_folders(folder)]
+    return "r%04d" % (max(numbers, default=0) + 1)
+
+
+def _backend(model, runner, env_file, transport):
+    """medcode-eval's model backend with one thing changed: the key comes
+    from this app's environment instead of from a .env file."""
+    if not callable(getattr(model.ToolBackend, "_headers", None)) or not hasattr(runner, "API_VERSION"):
+        raise Refused("This version of medcode-eval is not one this page can run a note with.")
+
+    class AppKeyBackend(model.ToolBackend):
+        def _headers(self):
+            key = os.environ.get(self.key_env, "")
+            if not key:
+                raise runner.RemoteAbort("no value for %s in the app's environment" % self.key_env)
+            return {"x-api-key": key, "anthropic-version": runner.API_VERSION,
+                    "content-type": "application/json"}
+
+    # env_file names a file that does not exist: were the change above ever
+    # not used, there would be no key rather than another folder's key.
+    extra = {} if transport is None else {"transport": transport}
+    return AppKeyBackend(MODEL, KEY_ENV, effort=EFFORT, max_tokens=MAX_TOKENS,
+                         env_file=str(env_file), **extra)
+
+
+def _write_json(path, value):
+    path.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+
+def run_note(text, synthetic, transport=None):
+    """Run one note. Returns the id of its run folder, whatever the run's
+    outcome was; the outcome is in that folder. Raises Refused when the
+    note is not run at all, and ps.EvalNotFound without medcode-eval."""
+    if not synthetic:
+        raise Refused("Tick the box first: only synthetic notes are run here, never a "
+                      "real patient's.")
+    note = (text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if len(note) < MIN_CHARS:
+        raise Refused("The note is too short to code (under %d characters)." % MIN_CHARS)
+    if len(note) > MAX_CHARS:
+        raise Refused("The note is too long (over %d characters)." % MAX_CHARS)
+    root = ps.eval_dir()
+    note_usd, total_usd = caps()
+    folder = runs_dir()
+    global _RUNNING
+    if not _LOCK.acquire(blocking=False):
+        raise Refused("Another note is being run. Wait until it has finished.")
+    try:
+        already = spent(folder)
+        if already + note_usd > total_usd + 1e-9:
+            raise Refused("The limit for all notes is reached: %.4f of %.2f USD is spent and "
+                          "one note may cost up to %.2f USD. Raise %s to go on."
+                          % (already, total_usd, note_usd, TOTAL_USD_ENV))
+        if not os.environ.get(KEY_ENV):
+            raise Refused("This app has no API key in its environment (%s)." % KEY_ENV)
+        with ps._no_bytecode():
+            pipeline, part_b, _codeinfo = ps._package(root)
+            model = importlib.import_module("medcode_eval.pipeline.model")
+            spend = importlib.import_module("medcode_eval.run.spend")
+            runner = importlib.import_module("medcode_eval.run.runner")
+            case_id = which_test_case(root, note, part_b)
+            if case_id:
+                raise Refused("This note is test case %s of medcode-eval. The pipeline is not "
+                              "run on its own test cases." % case_id)
+            run_id = next_id(folder)
+            run_dir = folder / run_id
+            backend = _backend(model, runner, run_dir / "no-such.env",
+                               _TRANSPORT if transport is None else transport)
+            _RUNNING = run_id
+            (run_dir / "cases").mkdir(parents=True)
+            (run_dir / "cases" / (run_id + ".md")).write_text(
+                "---\nid: %s\norigin: pasted into the Pipeline screen of MedCode AI; "
+                "synthetic by the page's rule\n---\n%s\n" % (run_id, note), encoding="utf-8")
+            ledger = spend.Ledger(run_dir / "ledger.jsonl", PRICE_IN, PRICE_OUT, note_usd, run_id)
+            outcome = {"id": run_id, "model": MODEL, "note_usd": note_usd, "total_usd": total_usd,
+                       "status": "failed", "message": ""}
+            try:
+                pipeline.run(run_dir, run_dir, backend, ledger=ledger)
+                if (run_dir / "records" / (run_id + ".json")).is_file():
+                    outcome["status"] = "finished"
+                elif ledger.stopped:
+                    outcome.update(status="stopped_by_limit", message=str(ledger.stopped))
+                else:
+                    outcome["message"] = "The pipeline ended without a record for the note."
+            except runner.RemoteAbort as exc:
+                outcome.update(status="aborted", message=str(exc)[:500])
+            except Exception as exc:   # whatever went wrong is shown, not raised
+                outcome["message"] = ("%s: %s" % (type(exc).__name__, exc))[:500]
+            _write_json(run_dir / "outcome.json", outcome)
+        return run_id
+    finally:
+        _RUNNING = None
+        _LOCK.release()
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            value = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _state(run_dir):
+    """(status, message, record or None, cost or None) of one run folder."""
+    outcome = _read_json(run_dir / "outcome.json") or {}
+    record = _read_json(run_dir / "records" / (run_dir.name + ".json"))
+    status = outcome.get("status") or "interrupted"
+    message = outcome.get("message") or ""
+    if status == "interrupted" and run_dir.name == _RUNNING:
+        status, message = "running", "This note is being run now. Open this page again in a minute."
+    elif status == "interrupted":
+        message = "The run did not come to an end (the app was stopped while it ran)."
+    if record is not None and status == "finished":
+        status = record.get("status") or "finished"
+        if record.get("error"):
+            message = str(record["error"])
+    try:
+        cost = _ledger_total(run_dir / "ledger.jsonl")
+    except (OSError, ValueError, KeyError, TypeError):
+        cost = None
+    return status, message, record, cost
+
+
+def _first_line(run_dir):
+    try:
+        text = (run_dir / "cases" / (run_dir.name + ".md")).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    body = text.split("\n---\n", 1)[-1].strip()
+    line = body.splitlines()[0].strip() if body else ""
+    return line[:77] + "..." if len(line) > 80 else line
+
+
+def overview():
+    """What the list page shows: the limits, what is spent, and the runs,
+    newest first. It reads only; it makes no folder."""
+    out = {"model": MODEL, "runs": [], "problem": "", "note_usd": None, "total_usd": None,
+           "spent": None, "can_run": False, "min_chars": MIN_CHARS, "max_chars": MAX_CHARS,
+           "total_env": TOTAL_USD_ENV, "note_env": NOTE_USD_ENV}
+    folder = runs_dir()
+    for run_dir in reversed(_run_folders(folder)):
+        status, message, record, cost = _state(run_dir)
+        record = record or {}
+        out["runs"].append({
+            "id": run_dir.name, "status": status, "message": message, "cost": cost,
+            "first_line": _first_line(run_dir),
+            "first_codes": record.get("first_codes") or [],
+            "final_codes": [f.get("code", "") for f in record.get("final_codes") or []],
+            "queries": len(record.get("queries") or [])})
+    try:
+        out["note_usd"], out["total_usd"] = caps()
+        out["spent"] = spent(folder)
+        out["can_run"] = out["spent"] + out["note_usd"] <= out["total_usd"] + 1e-9
+    except Refused as exc:
+        out["problem"] = str(exc)
+    return out
+
+
+def load_run(root, run_id):
+    """What the page of one run shows, or None when there is no such run."""
+    if not RUN_ID.fullmatch(run_id or ""):
+        return None
+    run_dir = runs_dir() / run_id
+    if not (run_dir / "cases" / (run_id + ".md")).is_file():
+        return None
+    status, message, record, cost = _state(run_dir)
+    with ps._no_bytecode():
+        pipeline, part_b, codeinfo = ps._package(root)
+        notes = [c["note"] for c in part_b.load_cases(run_dir) if c["id"] == run_id]
+        shown = dict(record or {"id": run_id})
+        shown["status"] = status
+        case = ps._case("", run_id, shown, notes[0] if notes else "", {}, {}, None, pipeline)
+        codes = set(case["first_codes"]) | set(case["added"])
+        codes.update(f["code"] for f in case["final"])
+        codes.update(d.get("code", "") for d in case["dropped"])
+        titles, titles_ok = ps._titles(codeinfo, {c for c in codes if c})
+    run_file = _read_json(run_dir / "run.json") or {}
+    return {"case": case,
+            "data": {"titles": titles, "titles_ok": titles_ok,
+                     "code_set": (record or {}).get("code_set") or run_file.get("code_set") or ""},
+            "run": {"id": run_id, "status": status, "message": message, "cost": cost,
+                    "model": run_file.get("model") or MODEL, "has_record": record is not None}}

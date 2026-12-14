@@ -1,14 +1,19 @@
-"""Pipeline screen: a read-only view of the pipeline run stored in medcode-eval.
+"""Pipeline screen: the pipeline run stored in medcode-eval, and "Run a note".
 
 medcode-eval is a separate repository by the same author. It holds a set of
 synthetic test cases, their gold codes, and one stored run of its pipeline
 (a note in; codes with their evidence, provider queries and a record out).
 This screen shows that stored run: a list of the cases and a page per case.
 
-It reads files and calls three functions of the medcode-eval package (its
-loader of case files, its word-for-word test of an evidence passage, and its
-lookup of code titles). It makes no model call and it writes nothing: not in
-this app's folder, not in medcode-eval's.
+For the stored run it reads files and calls three functions of the
+medcode-eval package (its loader of case files, its word-for-word test of an
+evidence passage, and its lookup of code titles). Those pages make no model
+call and write nothing: not in this app's folder, not in medcode-eval's.
+
+The one exception is "Run a note" (pipeline_run.py): a note pasted into the
+list page goes through medcode-eval's pipeline, which calls a model and
+costs money, under a spending cap. Its two routes are at the end of this
+file; everything else about it is in that module.
 
 Where medcode-eval is on the machine comes from the environment variable
 MEDCODE_EVAL_DIR, read when a page is opened. Without it the screen says so
@@ -28,7 +33,10 @@ import re
 import sys
 from pathlib import Path
 
-from flask import Blueprint, Flask, abort, current_app, redirect, render_template, url_for
+from urllib.parse import urlsplit
+
+from flask import (Blueprint, Flask, abort, current_app, redirect, render_template, request,
+                   url_for)
 from markupsafe import Markup, escape
 
 ENV_VAR = "MEDCODE_EVAL_DIR"
@@ -142,7 +150,7 @@ def _case(part, run_id, rec, note, scored, gold, label, pipeline):
     return {
         "id": rec["id"],
         "part": part,
-        "part_name": {short: name for short, name in PARTS.values()}[part],
+        "part_name": {short: name for short, name in PARTS.values()}.get(part, ""),
         "run_id": run_id,
         "specialty": scored.get("specialty", ""),
         "case_kind": scored.get("case_kind", ""),
@@ -277,7 +285,14 @@ def pipeline_list():
     data, page = _data_or_page()
     if page is not None:
         return page
-    return render_template("pipeline.html", view="list", data=data, home_url=_home_url())
+    return _list_page(data)
+
+
+def _list_page(data, draft="", problem=""):
+    """The list page: the box for a note, the user's own runs, the stored run."""
+    import pipeline_run
+    return render_template("pipeline.html", view="list", data=data, home_url=_home_url(),
+                           mine=pipeline_run.overview(), draft=draft, problem=problem)
 
 
 @bp.route("/pipeline/<case_id>")
@@ -294,6 +309,50 @@ def pipeline_case(case_id):
                            before=ids[at - 1] if at > 0 else None,
                            after=ids[at + 1] if at + 1 < len(ids) else None,
                            home_url=_home_url())
+
+
+def _from_this_app():
+    """False for a form sent by another site's page. A browser says where a
+    request comes from; a request that says nothing (a local tool) passes."""
+    site = request.headers.get("Sec-Fetch-Site")
+    if site and site not in ("same-origin", "none"):
+        return False
+    origin = request.headers.get("Origin")
+    if origin and urlsplit(origin).netloc != request.host:
+        return False
+    return True
+
+
+@bp.route("/pipeline/run", methods=["POST"])
+def pipeline_run_note():
+    """Run the pasted note through the pipeline, then show its page."""
+    import pipeline_run
+    data, page = _data_or_page()
+    if page is not None:
+        return page
+    text = request.form.get("note", "")
+    try:
+        if not _from_this_app():
+            raise pipeline_run.Refused("The request did not come from this app's own page.")
+        run_id = pipeline_run.run_note(text, request.form.get("synthetic") == "yes")
+    except pipeline_run.Refused as exc:
+        return _list_page(data, draft=text, problem=str(exc)), 400
+    return redirect(url_for("pipeline_screen.pipeline_run_view", run_id=run_id), code=303)
+
+
+@bp.route("/pipeline/runs/<run_id>")
+def pipeline_run_view(run_id):
+    import pipeline_run
+    try:
+        root = eval_dir()
+    except EvalNotFound as exc:
+        return render_template("pipeline.html", view="missing", why=str(exc),
+                               env_var=ENV_VAR, home_url=_home_url())
+    shown = pipeline_run.load_run(root, run_id)
+    if shown is None:
+        abort(404)
+    return render_template("pipeline.html", view="run", data=shown["data"], case=shown["case"],
+                           run=shown["run"], home_url=_home_url())
 
 
 def create_app():

@@ -235,10 +235,10 @@ with every evidence passage marked, the model's first answer, the final codes,
 what was dropped and why, the drafted queries, the review points and the gold
 codes.
 
-The screen only reads. It calls no model and writes nothing. It uses the
-medcode-eval package for three things (loading the case files, testing that a
-passage stands in the note word for word, and looking up code titles) and
-reads everything else from that repository's files.
+The pages of the stored run only read. They call no model and write nothing.
+They use the medcode-eval package for three things (loading the case files,
+testing that a passage stands in the note word for word, and looking up code
+titles) and read everything else from that repository's files.
 
 Two things to know:
 
@@ -249,9 +249,36 @@ Two things to know:
   Set `MEDCODE_EVAL_DIR` to that folder, for example in `.env`. Without it the
   page says what is missing and the rest of the app works as before.
 
-To look at the screen alone, with no API key and no databases:
+To look at the stored run alone, with no API key and no databases:
 `MEDCODE_EVAL_DIR=/path/to/medcode-eval python3 pipeline_screen.py --port 5001`,
 then open http://127.0.0.1:5001/pipeline.
+
+### Run a note
+
+The same page has a box for a note of your own. Paste a synthetic note, tick
+the line that says it is synthetic, and the note goes through medcode-eval's
+pipeline: a first answer, the rules check, the check of every code against the
+note with lookups in the code set's files, and drafts of provider queries. The
+result is a page like a stored case's, without a gold answer: nothing on it is
+scored.
+
+This part calls a model and costs money, so it has limits:
+
+- The model and its settings are those of the stored run (`claude-opus-5-5`),
+  called with this app's own key (`ANTHROPIC_API_KEY`).
+- One note may cost up to 0.75 USD and all notes together up to 5.00 USD. A
+  run stops before a request that could pass the note's limit, and a note is
+  not started unless its whole limit still fits under the total. Change the
+  two with `MEDCODE_PIPELINE_NOTE_USD` and `MEDCODE_PIPELINE_TOTAL_USD`.
+- Synthetic notes only, never a real patient's. The page cannot check that;
+  the rule is the user's to keep. A note that is one of medcode-eval's own
+  test cases is refused.
+- Diagnosis codes only, for ICD-10-CM FY2027.
+- One note at a time, and only from the app's own page.
+- What a run writes (the note, the record, the text of the model's replies
+  and the ledger of its cost) stays in `pipeline_runs/` beside the app, which
+  git ignores; `MEDCODE_PIPELINE_RUNS_DIR` names another place. Nothing is
+  written into medcode-eval.
 
 ---
 
@@ -313,9 +340,10 @@ the running app keeps its stale index until it is restarted.
 ```
 app.py                 Flask app: routes, cache, RAG, prompt assembly, validation
 templates/index.html   Single-page UI (chat, code chips, drill-down, case library)
-pipeline_screen.py     Pipeline screen: read-only view of medcode-eval's stored run
+pipeline_screen.py     Pipeline screen: medcode-eval's stored run, and the routes of "Run a note"
+pipeline_run.py        Run a note: a pasted note through medcode-eval's pipeline, under a spending cap
 model_select.py        The model behind each top-bar button, and how a reply is read
-templates/pipeline.html  Pipeline screen pages (the list and one page per case)
+templates/pipeline.html  Pipeline screen pages (the list, one page per case, one per run of a note)
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
 ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)

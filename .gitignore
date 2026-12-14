@@ -19,6 +19,8 @@ data/*
 # Runtime dependency: negation.py reads this at parse time; tests need it.
 !data/pseudo_negation_lexicon.txt
 logs/
+# Notes run through the pipeline from the Pipeline screen: local, never for the repository
+pipeline_runs/
 
 # Env / secrets
 .env

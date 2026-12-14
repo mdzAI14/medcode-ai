@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MedCode AI — Pipeline{% if view == "case" %} · {{ case.id }}{% endif %}</title>
+<title>MedCode AI — Pipeline{% if view in ("case", "run") %} · {{ case.id }}{% endif %}</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -77,6 +77,20 @@
   .quote { color: var(--text2); font-size: 12.5px; border-left: 2px solid var(--border2); padding-left: 9px; margin-top: 4px; white-space: pre-wrap; }
   .pager { display: flex; justify-content: space-between; margin-top: 26px; }
   .stack > * + * { margin-top: 12px; }
+  textarea.paste {
+    width: 100%; min-height: 190px; resize: vertical; background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 12px;
+    font-family: inherit; font-size: 13.5px; line-height: 1.55;
+  }
+  textarea.paste:focus { outline: none; border-color: var(--accent); }
+  .runline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+  .runline label { color: var(--text2); }
+  button.go {
+    font-size: 13px; padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent-bg); color: var(--accent);
+  }
+  button.go:hover { background: rgba(204, 120, 92, 0.22); }
+  button.go:disabled { cursor: default; border-color: var(--border2); background: var(--surface2); color: var(--text3); }
 </style>
 </head>
 <body>
@@ -94,7 +108,7 @@
     <span class="logo-sub">Pipeline{% if data is defined and data.code_set %} · {{ data.code_set }}{% endif %}</span>
   </div>
   <div class="topbar-right">
-    {% if view == "case" %}<a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}">All cases</a>{% endif %}
+    {% if view in ("case", "run") %}<a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}">All cases</a>{% endif %}
     {% if home_url %}<a class="tbtn" href="{{ home_url }}">Coding assistant</a>{% endif %}
   </div>
 </div>
@@ -111,9 +125,46 @@
 
 {% elif view == "list" %}
 
-  <h1>Pipeline: the stored run</h1>
-  <p class="lede">One run of medcode-eval's pipeline on its synthetic test cases: a note goes in; codes with the passage of the note each one rests on, provider queries and review points come out. This screen only reads that stored run.</p>
-  <p class="what">Code set of the run: {{ data.code_set }}. The coding assistant on this app's main page looks codes up in ICD-10-CM FY2026. Synthetic notes, no real patient. Counts below are computed from the stored files. No model is called and nothing is written.</p>
+  <h1>Pipeline</h1>
+  <p class="lede">medcode-eval's pipeline: a note goes in; codes with the passage of the note each one rests on, provider queries and review points come out. Run a note of your own here, or read the stored run on the synthetic test cases below.</p>
+
+  <h2>Run a note</h2>
+  <div class="card">
+    {% if problem %}<p style="margin-bottom:10px"><span class="tag miss">not run</span> {{ problem }}</p>{% endif %}
+    {% if mine.problem %}<p style="margin-bottom:10px"><span class="tag warn">cannot run</span> {{ mine.problem }}</p>{% endif %}
+    <form method="post" action="{{ url_for('pipeline_screen.pipeline_run_note') }}" id="run-form">
+      <textarea class="paste" name="note" required minlength="{{ mine.min_chars }}" maxlength="{{ mine.max_chars }}" placeholder="Paste a synthetic note here.">{{ draft }}</textarea>
+      <div class="runline">
+        <label><input type="checkbox" name="synthetic" value="yes" required> This note is synthetic. It describes no real patient.</label>
+        <button class="go" type="submit" id="run-go"{% if not mine.can_run %} disabled{% endif %}>Run the pipeline</button>
+        <span class="muted small" id="run-wait" hidden>Running. This takes about a minute; keep this tab open.</span>
+      </div>
+    </form>
+    <p class="what">This costs money: one run makes several calls to {{ mine.model }} with this app's own API key.{% if mine.spent is not none %} Limits: {{ "%.2f"|format(mine.note_usd) }} USD for one note and {{ "%.2f"|format(mine.total_usd) }} USD for all notes; spent so far: {{ "%.4f"|format(mine.spent) }} USD. A run stops before a request that could pass a limit.{% if not mine.can_run and not mine.problem %} <span class="tag warn">the limit for all notes is reached</span> Raise <span class="code">{{ mine.total_env }}</span> to go on.{% endif %}{% endif %} Diagnosis codes only, for {{ data.code_set }}. A note that is one of medcode-eval's test cases is refused.</p>
+  </div>
+
+  {% if mine.runs %}
+  <h2>Your runs</h2>
+  <div class="card" style="padding:4px 6px">
+  <table>
+    <tr><th>Run</th><th>Note begins</th><th>Status</th><th>First answer</th><th>Final answer</th><th>Queries</th><th>Cost, USD</th></tr>
+    {% for r in mine.runs %}
+    <tr>
+      <td><a class="code" href="{{ url_for('pipeline_screen.pipeline_run_view', run_id=r.id) }}">{{ r.id }}</a></td>
+      <td class="small">{{ r.first_line }}</td>
+      <td><span class="tag {{ 'ok' if r.status == 'complete' else 'warn' }}">{{ r.status | replace("_", " ") }}</span></td>
+      <td>{% for code in r.first_codes %}<span class="code">{{ code }}</span> {% endfor %}</td>
+      <td>{% for code in r.final_codes %}<span class="code">{{ code }}</span> {% endfor %}</td>
+      <td>{{ r.queries or "" }}</td>
+      <td>{% if r.cost is none %}<span class="muted">not known</span>{% else %}{{ "%.4f"|format(r.cost) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+
+  <h2>The stored run</h2>
+  <p class="what" style="margin-top:0">One run of the pipeline on medcode-eval's synthetic test cases. Code set of the run: {{ data.code_set }}. The coding assistant on this app's main page looks codes up in ICD-10-CM FY2026. Synthetic notes, no real patient. Counts below are computed from the stored files. For this part no model is called and nothing is written.</p>
   {% if not data.titles_ok %}<p class="what"><span class="tag warn">code titles are not shown</span> medcode-eval's lookup could not be loaded.</p>{% endif %}
 
   <div class="grid">
@@ -156,8 +207,15 @@
 {% else %}
 
   <h1><span class="code">{{ case.id }}</span></h1>
+  {% if view == "run" %}
+  <p class="lede">Your note, run through the pipeline · {{ run.model }} · cost: {% if run.cost is none %}not known{% else %}{{ "%.4f"|format(run.cost) }} USD{% endif %}</p>
+  <p class="what">There is no gold answer for this note, so nothing on this page is scored. {{ data.code_set }}{% if data.code_set %}. {% endif %}Diagnosis codes only.{% if case.status != "complete" and not run.message %} <span class="tag warn">status: {{ case.status | replace("_", " ") }}</span>{% endif %}</p>
+  {% if run.message %}<div class="card" style="margin-top:12px"><span class="tag warn">{{ run.status | replace("_", " ") }}</span> {{ run.message }}</div>{% endif %}
+  {% if not data.titles_ok %}<p class="what"><span class="tag warn">code titles are not shown</span> medcode-eval's lookup could not be loaded.</p>{% endif %}
+  {% else %}
   <p class="lede">{{ case.part_name }} · {{ case.specialty }}{% if case.built_around %} · built around: {{ case.built_around | replace("_", " ") }}{% endif %}{% if case.case_kind %} · {{ case.case_kind | replace("_", " ") }}{% endif %} · run {{ case.run_id }}</p>
   <p class="what">Synthetic note, no real patient. {{ data.code_set }}. Stored record, shown as it is.{% if case.status != "complete" %} <span class="tag warn">status: {{ case.status | replace("_", " ") }}</span>{% endif %}</p>
+  {% endif %}
 
   <div class="cols" style="margin-top:16px">
     <div class="stack">
@@ -166,12 +224,14 @@
         <div class="note">{{ case.note_html }}</div>
         <p class="what">Marked: the passage each final code rests on, word for word from the note.</p>
       </div>
+      {% if view == "case" %}
       <div class="card">
         <h2 style="margin-top:0">Gold</h2>
         {% for code in case.gold %}<div class="row">{{ code_line(code) }}</div>{% else %}<p class="muted">No gold file was found for this case.</p>{% endfor %}
         {% if case.optional %}<p class="what" style="margin-top:8px">Optional, defensible either way:</p>{% for o in case.optional %}<div class="row">{{ code_line(o.code) }}<div class="quote">{{ o.reason }}</div></div>{% endfor %}{% endif %}
         {% if case.unsupported %}<p class="what" style="margin-top:8px">Counted as unsupported by the note if reported (these, or any code that starts with one of them): {% for code in case.unsupported %}<span class="code">{{ code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       </div>
+      {% endif %}
     </div>
 
     <div class="stack">
@@ -231,8 +291,12 @@
   </div>
 
   <div class="pager">
+    {% if view == "run" %}
+    <span><a href="{{ url_for('pipeline_screen.pipeline_list') }}">← All cases and your runs</a></span>
+    {% else %}
     <span>{% if before %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=before) }}">← {{ before }}</a>{% endif %}</span>
     <span>{% if after %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=after) }}">{{ after }} →</a>{% endif %}</span>
+    {% endif %}
   </div>
 
   <script>
@@ -251,5 +315,14 @@
 
 {% endif %}
 </div>
+{% if view == "list" %}
+<script>
+  // One click only, and a line that says the run is under way.
+  document.getElementById('run-form').addEventListener('submit', function () {
+    document.getElementById('run-go').disabled = true;
+    document.getElementById('run-wait').hidden = false;
+  });
+</script>
+{% endif %}
 </body>
 </html>

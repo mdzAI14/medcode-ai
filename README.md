@@ -48,7 +48,7 @@ Flask (app.py)
     └─ 2. live_answer()  (on cache miss)
              ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2026   (RAG, top-12)
              ├─ assemble prompt   (role prompt + format prompt + retrieved codes)
-             ├─ Anthropic API  ──►  Claude (Sonnet or Opus)
+             ├─ Anthropic API  ──►  Claude (Sonnet, Opus or Fable)
              └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2026
                       flags header / unverified DX codes (advisory)
 
@@ -77,9 +77,13 @@ Persistence:
     (**2,633,389** procedure-to-procedure edit rows, **1,728,585** currently active) and
     `mue_edits` (**15,162** medically-unlikely-edit unit caps). Row counts and the ingest
     date are recorded in the `ncci_meta` table.
-- **Claude via the Anthropic API.** The model IDs are pinned in `live_answer()`
-  (`app.py`) — currently a Sonnet build by default, Opus when selected. (Note to future
-  self: these IDs are hard-coded in one place and worth bumping when newer models ship.)
+- **Claude via the Anthropic API.** The model IDs are pinned in `model_select.py`, one
+  per button in the top bar: a Sonnet build by default, Opus or Fable when selected.
+  Fable always thinks before it answers and its thinking counts toward the output
+  limit, so it has a higher limit than the other two (16,000 tokens against 4,500)
+  and costs more per question. A reply's answer is read from its text blocks, since
+  thinking blocks can stand before them. (Note to future self: the IDs are in one
+  place and worth bumping when newer models ship.)
 
 ### A query, end to end
 
@@ -310,6 +314,7 @@ the running app keeps its stale index until it is restarted.
 app.py                 Flask app: routes, cache, RAG, prompt assembly, validation
 templates/index.html   Single-page UI (chat, code chips, drill-down, case library)
 pipeline_screen.py     Pipeline screen: read-only view of medcode-eval's stored run
+model_select.py        The model behind each top-bar button, and how a reply is read
 templates/pipeline.html  Pipeline screen pages (the list and one page per case)
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db

@@ -111,6 +111,7 @@
   .model-btn:hover { background: var(--surface2); color: var(--text); }
   .model-btn.active-sonnet { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
   .model-btn.active-opus   { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+  .model-btn.active-fable  { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
   .topbar-right { display: flex; gap: 6px; }
   .tbtn {
     font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);
@@ -835,6 +836,9 @@
     <button class="model-btn" id="btn-opus" onclick="setModel('opus')">
       ◈ Opus
     </button>
+    <button class="model-btn" id="btn-fable" onclick="setModel('fable')" title="Claude Fable: thinks before it answers. Slower, and it costs more per question.">
+      ✦ Fable
+    </button>
   </div>
   <div class="topbar-right">
     <a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}" style="text-decoration:none" title="The stored pipeline run from medcode-eval">⇢ Pipeline</a>
@@ -1365,6 +1369,7 @@ function setModel(m) {
   currentModel = m;
   document.getElementById('btn-sonnet').className = 'model-btn' + (m==='sonnet' ? ' active-sonnet' : '');
   document.getElementById('btn-opus').className   = 'model-btn' + (m==='opus'   ? ' active-opus'   : '');
+  document.getElementById('btn-fable').className  = 'model-btn' + (m==='fable'  ? ' active-fable'  : '');
 }
 
 // ── Mode ──────────────────────────────────────────────────────────────────────

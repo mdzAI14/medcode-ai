@@ -13,6 +13,7 @@ from ncci_checker import ncci_check
 from mednec import determine_medical_necessity, determine_covered_procedures
 from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
+from model_select import pick as pick_model, reply_text
 
 load_dotenv()
 
@@ -506,7 +507,7 @@ def live_answer(user_message: str, role: str = "outpatient",
         else "Note: The local ICD-10-CM code database is not yet loaded. Answering from training knowledge only."
     )
 
-    model_id  = "claude-opus-4-5" if model_choice == "opus" else "claude-sonnet-4-6"
+    model_id, max_tokens = pick_model(model_choice)
     focus_str = ", ".join(focus_opts) if focus_opts else "ICD-10-CM diagnosis codes, CPT procedure codes"
 
     ROLE_PROMPTS = {
@@ -607,11 +608,11 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
 
     api_response = client.messages.create(
         model=model_id,
-        max_tokens=4500,
+        max_tokens=max_tokens,
         system=system_prompt,
         messages=messages,
     )
-    reply = api_response.content[0].text
+    reply = reply_text(api_response)
 
     return {
         "response":    reply,

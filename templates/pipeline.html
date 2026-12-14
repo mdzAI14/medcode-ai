@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCode AI — Pipeline{% if view == "case" %} · {{ case.id }}{% endif %}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1a1a; --bg2: #212121; --surface: #2a2a2a; --surface2: #333333;
+    --border: #3d3d3d; --border2: #4a4a4a;
+    --text: #ececec; --text2: #a0a0a0; --text3: #666666;
+    --accent: #cc785c; --accent-bg: rgba(204, 120, 92, 0.12);
+    --blue: #6b9fd4; --blue-bg: rgba(107, 159, 212, 0.1);
+    --amber: #c9a95a; --amber-bg: rgba(201, 169, 90, 0.1);
+    --red: #c47070; --red-bg: rgba(196, 112, 112, 0.1);
+    --green: #6aaa7a; --green-bg: rgba(106, 170, 122, 0.1);
+    --radius: 10px; --radius-sm: 6px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; height: 50px; background: var(--bg2);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+  .logo-icon {
+    width: 28px; height: 28px; background: var(--accent); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
+  }
+  .logo-sub { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 2px; }
+  .topbar-right { display: flex; gap: 6px; }
+  .tbtn {
+    font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text2);
+  }
+  .tbtn:hover { background: var(--surface2); color: var(--text); text-decoration: none; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase;
+       letter-spacing: .05em; margin: 22px 0 8px; }
+  .lede { color: var(--text2); max-width: 860px; }
+  .what { color: var(--text3); font-size: 12px; margin-top: 6px; max-width: 860px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin-top: 14px; }
+  .facts { list-style: none; }
+  .facts li { padding: 2px 0; color: var(--text2); }
+  .facts b { color: var(--text); font-weight: 600; }
+  .muted { color: var(--text3); }
+  .small { font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase;
+       letter-spacing: .05em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--bg2); }
+  .code { font-family: 'SFMono-Regular', Consolas, monospace; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 20px; border: 1px solid var(--border2); color: var(--text2); white-space: nowrap; }
+  .ok { color: var(--green); border-color: var(--green); background: var(--green-bg); }
+  .miss { color: var(--red); border-color: var(--red); background: var(--red-bg); }
+  .warn { color: var(--amber); border-color: var(--amber); background: var(--amber-bg); }
+  .info { color: var(--blue); border-color: var(--blue); background: var(--blue-bg); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .note { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; }
+  mark.ev { background: var(--accent-bg); color: var(--text); border-bottom: 2px solid var(--accent); padding: 1px 0; }
+  mark.ev::after { content: attr(data-codes); font-family: 'SFMono-Regular', Consolas, monospace; font-size: 10px;
+                   color: var(--accent); margin-left: 4px; vertical-align: super; }
+  mark.ev.hot { background: rgba(204, 120, 92, 0.38); }
+  .row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; }
+  .row .title { color: var(--text2); }
+  .quote { color: var(--text2); font-size: 12.5px; border-left: 2px solid var(--border2); padding-left: 9px; margin-top: 4px; white-space: pre-wrap; }
+  .pager { display: flex; justify-content: space-between; margin-top: 26px; }
+  .stack > * + * { margin-top: 12px; }
+</style>
+</head>
+<body>
+{% macro code_line(code) -%}
+<span class="code">{{ code }}</span>{% if data.titles.get(code) %} <span class="title">{{ data.titles[code] }}</span>{% elif code in data.titles %} <span class="tag miss">not in the code set</span>{% endif %}
+{%- endmacro %}
+{% macro match(exact) -%}
+{% if exact %}<span class="tag ok">matches the gold</span>{% else %}<span class="tag miss">differs from the gold</span>{% endif %}
+{%- endmacro %}
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">⚕</div>
+    MedCode AI
+    <span class="logo-sub">Pipeline{% if data is defined and data.code_set %} · {{ data.code_set }}{% endif %}</span>
+  </div>
+  <div class="topbar-right">
+    {% if view == "case" %}<a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}">All cases</a>{% endif %}
+    {% if home_url %}<a class="tbtn" href="{{ home_url }}">Coding assistant</a>{% endif %}
+  </div>
+</div>
+
+<div class="page">
+{% if view == "missing" %}
+
+  <h1>Pipeline</h1>
+  <p class="lede">This screen shows the pipeline run that is stored in medcode-eval, a separate repository. It cannot find medcode-eval on this machine.</p>
+  <div class="card" style="margin-top:14px">
+    <p>{{ why }}</p>
+    <p class="muted small" style="margin-top:8px">Set <span class="code">{{ env_var }}</span> to the folder of a medcode-eval checkout (v0.3.0 or later), for example in this app's <span class="code">.env</span> file, and start the app again. Nothing else in the app depends on it.</p>
+  </div>
+
+{% elif view == "list" %}
+
+  <h1>Pipeline: the stored run</h1>
+  <p class="lede">One run of medcode-eval's pipeline on its synthetic test cases: a note goes in; codes with the passage of the note each one rests on, provider queries and review points come out. This screen only reads that stored run.</p>
+  <p class="what">Code set of the run: {{ data.code_set }}. The coding assistant on this app's main page looks codes up in ICD-10-CM FY2026. Synthetic notes, no real patient. Counts below are computed from the stored files. No model is called and nothing is written.</p>
+  {% if not data.titles_ok %}<p class="what"><span class="tag warn">code titles are not shown</span> medcode-eval's lookup could not be loaded.</p>{% endif %}
+
+  <div class="grid">
+  {% for run in data.runs %}{% set s = run.summary %}
+    <div class="card">
+      <div><b>{{ s.part_name }}</b> <span class="muted small">· {{ s.n }} cases · run {{ s.run_id }}{% if s.started %} · {{ s.started }}{% endif %}{% if s.model %} · {{ s.model }}{% endif %}</span></div>
+      <ul class="facts" style="margin-top:8px">
+        <li>First answer matches the gold on <b>{{ s.first_exact }} of {{ s.n_scored }}</b>; final answer on <b>{{ s.final_exact }} of {{ s.n_scored }}</b>.</li>
+        <li>Repaired: <b>{{ s.repaired|length }}</b>{% if s.repaired %} ({% for id in s.repaired %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=id) }}">{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}. Damaged: <b>{{ s.damaged|length }}</b>{% if s.damaged %} ({% for id in s.damaged %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=id) }}">{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}. Not complete: <b>{{ s.not_complete|length }}</b>.</li>
+        {% if s.gaps %}<li>Gap cases with an unsupported code: <b>{{ s.gaps_first_unsupported }} of {{ s.gaps }}</b> at the first answer, <b>{{ s.gaps_final_unsupported }} of {{ s.gaps }}</b> at the final answer.</li>{% endif %}
+        {% if s.counters %}<li>Counter-cases that match the gold: <b>{{ s.counters_first_exact }} of {{ s.counters }}</b> first, <b>{{ s.counters_final_exact }} of {{ s.counters }}</b> final.</li>{% endif %}
+        <li>Queries: <b>{{ s.queries }}</b> on <b>{{ s.cases_with_query }}</b> cases.{% if s.labelled_yes or s.labelled_no %} Against the author's labels: raised on <b>{{ s.labelled_yes_with_query }} of {{ s.labelled_yes }}</b> cases labelled "query warranted" and on <b>{{ s.labelled_no_with_query }} of {{ s.labelled_no }}</b> labelled "no query".{% endif %}</li>
+        <li>Review points: <b>{{ s.review_points }}</b> on <b>{{ s.cases_with_review_point }}</b> cases.</li>
+      </ul>
+    </div>
+  {% endfor %}
+  </div>
+
+  {% for run in data.runs %}
+  <h2>{{ run.summary.part_name }}</h2>
+  <div class="card" style="padding:4px 6px">
+  <table>
+    <tr><th>Case</th><th>Specialty</th><th>Built around</th><th>First answer</th><th>Final answer</th><th>Queries</th>{% if run.summary.labelled_yes or run.summary.labelled_no %}<th>Author's label</th>{% endif %}<th>Review points</th></tr>
+    {% for c in run.cases %}
+    <tr>
+      <td><a class="code" href="{{ url_for('pipeline_screen.pipeline_case', case_id=c.id) }}">{{ c.id }}</a></td>
+      <td>{{ c.specialty }}</td>
+      <td class="small">{{ c.built_around | replace("_", " ") }}</td>
+      <td>{% for code in c.first_codes %}<span class="code">{{ code }}</span> {% endfor %}{% if c.scored %}{% if c.first_exact %}<span class="tag ok">match</span>{% else %}<span class="tag miss">differs</span>{% endif %}{% endif %}</td>
+      <td>{% for f in c.final %}<span class="code">{{ f.code }}</span> {% endfor %}{% if c.scored %}{% if c.final_exact %}<span class="tag ok">match</span>{% else %}<span class="tag miss">differs</span>{% endif %}{% endif %}{% if c.repaired %} <span class="tag info">repaired</span>{% endif %}{% if c.damaged %} <span class="tag warn">damaged</span>{% endif %}{% if c.status != "complete" %} <span class="tag warn">{{ c.status | replace("_", " ") }}</span>{% endif %}</td>
+      <td>{{ c.queries|length or "" }}</td>
+      {% if run.summary.labelled_yes or run.summary.labelled_no %}<td class="small">{% if c.label %}{{ c.label.answer }}{% elif c.case_kind == "counter_case" %}<span class="muted">not labelled</span>{% endif %}</td>{% endif %}
+      <td>{{ c.review_points|length or "" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endfor %}
+
+{% else %}
+
+  <h1><span class="code">{{ case.id }}</span></h1>
+  <p class="lede">{{ case.part_name }} · {{ case.specialty }}{% if case.built_around %} · built around: {{ case.built_around | replace("_", " ") }}{% endif %}{% if case.case_kind %} · {{ case.case_kind | replace("_", " ") }}{% endif %} · run {{ case.run_id }}</p>
+  <p class="what">Synthetic note, no real patient. {{ data.code_set }}. Stored record, shown as it is.{% if case.status != "complete" %} <span class="tag warn">status: {{ case.status | replace("_", " ") }}</span>{% endif %}</p>
+
+  <div class="cols" style="margin-top:16px">
+    <div class="stack">
+      <div class="card">
+        <h2 style="margin-top:0">The note</h2>
+        <div class="note">{{ case.note_html }}</div>
+        <p class="what">Marked: the passage each final code rests on, word for word from the note.</p>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Gold</h2>
+        {% for code in case.gold %}<div class="row">{{ code_line(code) }}</div>{% else %}<p class="muted">No gold file was found for this case.</p>{% endfor %}
+        {% if case.optional %}<p class="what" style="margin-top:8px">Optional, defensible either way:</p>{% for o in case.optional %}<div class="row">{{ code_line(o.code) }}<div class="quote">{{ o.reason }}</div></div>{% endfor %}{% endif %}
+        {% if case.unsupported %}<p class="what" style="margin-top:8px">Counted as unsupported by the note if reported (these, or any code that starts with one of them): {% for code in case.unsupported %}<span class="code">{{ code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2 style="margin-top:0">First answer {% if case.scored %}{{ match(case.first_exact) }}{% endif %}</h2>
+        <p class="what" style="margin:0 0 4px">The model alone, one turn, before any check.</p>
+        {% for code in case.first_codes %}<div class="row">{{ code_line(code) }}{% if code in case.first_unsupported %} <span class="tag miss">unsupported by the note</span>{% endif %}</div>{% else %}<p class="muted">No code.</p>{% endfor %}
+        {% for f in case.first_findings %}<div class="quote"><span class="tag {{ 'miss' if f.level == 'error' else 'warn' }}">checker: {{ f.rule | replace("_", " ") }}</span> {{ f.message }}</div>{% endfor %}
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">Final codes {% if case.scored %}{{ match(case.final_exact) }}{% endif %}{% if case.repaired %} <span class="tag info">repaired</span>{% endif %}{% if case.damaged %} <span class="tag warn">damaged</span>{% endif %}</h2>
+        <p class="what" style="margin:0 0 4px">After the lookups in the code set's files and the check against the note.</p>
+        {% for f in case.final %}
+        <div class="row" data-code="{{ f.code }}">{{ code_line(f.code) }}{% if f.code in case.added %} <span class="tag info">added</span>{% endif %}{% if f.code in case.final_unsupported %} <span class="tag miss">unsupported by the note</span>{% endif %}
+          <div class="quote">{{ f.evidence }}</div>
+          {% if not f.in_note %}<div class="small"><span class="tag miss">this passage is not in the note word for word</span></div>{% elif not f.marked %}<div class="small"><span class="tag warn">passage not marked</span></div>{% endif %}
+        </div>
+        {% else %}<p class="muted">No final code.</p>{% endfor %}
+        {% for f in case.final_findings %}<div class="quote"><span class="tag {{ 'miss' if f.level == 'error' else 'warn' }}">checker: {{ f.rule | replace("_", " ") }}</span> {{ f.message }}</div>{% endfor %}
+      </div>
+
+      {% if case.dropped %}
+      <div class="card">
+        <h2 style="margin-top:0">Dropped</h2>
+        {% for d in case.dropped %}
+        <div class="row">{{ code_line(d.code) }}{% if d.replaced_by %} <span class="muted">replaced by</span> <span class="code">{{ d.replaced_by }}</span>{% endif %}
+          <div class="quote">{{ d.reason }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h2 style="margin-top:0">Provider queries</h2>
+        {% if case.label %}<p class="what" style="margin:0 0 6px">The author's label for this note, made before the run: <b>{% if case.label.answer == "yes" %}query warranted{% elif case.label.answer == "no" %}no query{% else %}{{ case.label.answer }}{% endif %}</b>{% if case.label.topic %}. The topic he wrote down: {{ case.label.topic }}{% endif %}</p>{% endif %}
+        {% for q in case.queries %}
+        <div class="row"><b>{{ q.topic }}</b>
+          {% if q.missing %}<div class="quote">{{ q.missing }}</div>{% endif %}
+          {% if q.question %}<div class="note small" style="margin-top:6px">{{ q.question }}</div>{% endif %}
+        </div>
+        {% else %}<p class="muted">None raised.</p>{% endfor %}
+        {% if case.queries_status == "draft_failed" %}<p class="small"><span class="tag warn">the drafting of the query text failed</span></p>{% endif %}
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">Review points</h2>
+        {% for p in case.review_points %}<div class="row"><b>{{ p.topic }}</b><div class="quote">{{ p.point }}</div></div>{% else %}<p class="muted">None listed.</p>{% endfor %}
+      </div>
+
+      <div class="card small">
+        <h2 style="margin-top:0">Lookups</h2>
+        {% for l in case.lookups %}<div class="row"><span class="tag">{{ l.tool }}</span> {% for code in l.codes %}<span class="code">{{ code }}</span> {% endfor %}{% if l.is_error %}<span class="tag miss">error</span>{% endif %}</div>{% else %}<p class="muted">None made.</p>{% endfor %}
+        {% if case.model_calls is not none %}<p class="what">Model calls for this note: {{ case.model_calls }}.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <span>{% if before %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=before) }}">← {{ before }}</a>{% endif %}</span>
+    <span>{% if after %}<a href="{{ url_for('pipeline_screen.pipeline_case', case_id=after) }}">{{ after }} →</a>{% endif %}</span>
+  </div>
+
+  <script>
+    // Hovering a final code lights up its passage in the note.
+    document.querySelectorAll('[data-code]').forEach(function (row) {
+      var code = row.getAttribute('data-code');
+      function set(on) {
+        document.querySelectorAll('mark.ev').forEach(function (m) {
+          if ((m.getAttribute('data-codes') || '').split(' ').indexOf(code) !== -1) { m.classList.toggle('hot', on); }
+        });
+      }
+      row.addEventListener('mouseenter', function () { set(true); });
+      row.addEventListener('mouseleave', function () { set(false); });
+    });
+  </script>
+
+{% endif %}
+</div>
+</body>
+</html>

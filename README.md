@@ -219,6 +219,38 @@ flag is a targeted correction rather than a routine one. Excerpted from a longer
 
 ---
 
+## The Pipeline screen
+
+The app has a second page, `/pipeline`. It shows the stored run of the pipeline
+from [medcode-eval](https://github.com/mdzAI14/medcode-eval), a separate
+repository by the same author: a test set that measures how language models
+handle ICD-10-CM coding, and a pipeline that takes a note to codes with the
+passage of the note each code rests on, provider queries and review points.
+The page lists that run's synthetic test cases and shows each one: the note
+with every evidence passage marked, the model's first answer, the final codes,
+what was dropped and why, the drafted queries, the review points and the gold
+codes.
+
+The screen only reads. It calls no model and writes nothing. It uses the
+medcode-eval package for three things (loading the case files, testing that a
+passage stands in the note word for word, and looking up code titles) and
+reads everything else from that repository's files.
+
+Two things to know:
+
+- The run it shows is on ICD-10-CM FY2027 (October 1, 2026 release). The
+  coding assistant on the main page looks codes up in ICD-10-CM FY2026. Each
+  page names its own.
+- It needs a checkout of medcode-eval (v0.3.0 or later) on the same machine.
+  Set `MEDCODE_EVAL_DIR` to that folder, for example in `.env`. Without it the
+  page says what is missing and the rest of the app works as before.
+
+To look at the screen alone, with no API key and no databases:
+`MEDCODE_EVAL_DIR=/path/to/medcode-eval python3 pipeline_screen.py --port 5001`,
+then open http://127.0.0.1:5001/pipeline.
+
+---
+
 ## Setup and run
 
 Prerequisites: Python 3, and the packages in `requirements.txt`
@@ -277,6 +309,8 @@ the running app keeps its stale index until it is restarted.
 ```
 app.py                 Flask app: routes, cache, RAG, prompt assembly, validation
 templates/index.html   Single-page UI (chat, code chips, drill-down, case library)
+pipeline_screen.py     Pipeline screen: read-only view of medcode-eval's stored run
+templates/pipeline.html  Pipeline screen pages (the list and one page per case)
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
 ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)

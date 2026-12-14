@@ -837,6 +837,7 @@
     </button>
   </div>
   <div class="topbar-right">
+    <a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}" style="text-decoration:none" title="The stored pipeline run from medcode-eval">⇢ Pipeline</a>
     <button class="tbtn" onclick="newCase()">＋ New Case</button>
     <button class="tbtn" id="btn-bank" onclick="toggleScenarioPanel(this)">📁 Scenarios (<span id="sc-count">0</span>)</button>
     <button class="tbtn" onclick="openCorrectionsModal()" id="btn-corrections" title="View flagged &amp; corrected responses">🔖 Corrections (<span id="corr-count">0</span>)</button>

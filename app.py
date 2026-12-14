@@ -12,11 +12,13 @@ from dotenv import load_dotenv
 from ncci_checker import ncci_check
 from mednec import determine_medical_necessity, determine_covered_procedures
 from negation import compute_assertion_signature, is_servable, UNPARSEABLE
+from pipeline_screen import bp as pipeline_bp
 
 load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
+app.register_blueprint(pipeline_bp)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))

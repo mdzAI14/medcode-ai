@@ -78,12 +78,15 @@ Persistence:
     `mue_edits` (**15,162** medically-unlikely-edit unit caps). Row counts and the ingest
     date are recorded in the `ncci_meta` table.
 - **Claude via the Anthropic API.** The model IDs are pinned in `model_select.py`, one
-  per button in the top bar: a Sonnet build by default, Opus or Fable when selected.
-  Fable always thinks before it answers and its thinking counts toward the output
-  limit, so it has a higher limit than the other two (16,000 tokens against 4,500)
-  and costs more per question. A reply's answer is read from its text blocks, since
-  thinking blocks can stand before them. (Note to future self: the IDs are in one
-  place and worth bumping when newer models ship.)
+  per button in the top bar, each the current model of its family: Opus
+  (`claude-opus-5-5`) by default, Sonnet (`claude-sonnet-5-5`) or Fable
+  (`claude-fable-5-2`) when selected. Every question is asked at the effort level
+  `high`. All three models think before they answer and the thinking counts toward
+  the output limit, so all three have the same limit of 16,000 tokens. A reply's
+  answer is read from its text blocks, since thinking blocks can stand before them.
+  A question the semantic cache already holds is answered from the cache, whichever
+  button is lit. (Note to future self: the IDs and the effort level are in one place
+  and worth bumping when newer models ship.)
 
 ### A query, end to end
 

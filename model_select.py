@@ -4,13 +4,18 @@ The coding assistant's top bar has one button per model. This module holds
 what each button stands for (the model ID sent to the Anthropic API and the
 output limit of one answer) and reads the answer text out of a reply.
 
-Two things differ between the models, and both are handled here:
+Each button stands for the current model of its family, and every question
+is asked at the same effort level, "high". Two things follow, and both are
+handled here:
 
-- Claude Fable always thinks before it answers. Its thinking counts toward
-  the output limit, so Fable gets a higher limit than the other two.
+- All three models think before they answer, and the thinking counts toward
+  the output limit. So all three have the same limit, with room for both.
 - A reply can hold thinking blocks before its text. The answer is therefore
   taken from the text blocks, wherever they stand, never from "the first
   block".
+
+Opus is the default: its button is lit when the page opens, and it answers
+a request that names no model or a name this module does not know.
 
 No network, no model call, nothing but the standard library: app.py makes
 the call, this module only says with what and reads what comes back.
@@ -18,11 +23,15 @@ the call, this module only says with what and reads what comes back.
 
 # button name -> model ID and output limit (in tokens) of one answer
 MODELS = {
-    "sonnet": {"id": "claude-sonnet-4-6", "max_tokens": 4500},
-    "opus":   {"id": "claude-opus-4-5",   "max_tokens": 4500},
+    "sonnet": {"id": "claude-sonnet-5-5", "max_tokens": 16000},
+    "opus":   {"id": "claude-opus-5-5",   "max_tokens": 16000},
     "fable":  {"id": "claude-fable-5-2",  "max_tokens": 16000},
 }
-DEFAULT = "sonnet"
+DEFAULT = "opus"
+
+# The effort level sent with every question (the API's output_config.effort).
+# Sonnet and Fable use "high" when nothing is sent; Opus would use "medium".
+EFFORT = "high"
 
 NO_TEXT = {
     "refusal": ("The model declined to answer this question (stop reason: refusal). "

@@ -13,7 +13,7 @@ from ncci_checker import ncci_check
 from mednec import determine_medical_necessity, determine_covered_procedures
 from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
-from model_select import pick as pick_model, reply_text
+from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text
 
 load_dotenv()
 
@@ -491,7 +491,7 @@ def retrieve_codes(query: str, n: int = 12) -> str:
 # either side of this call. Raises anthropic.APIError on failure; callers
 # are responsible for converting that into an HTTP response.
 def live_answer(user_message: str, role: str = "outpatient",
-                 model_choice: str = "sonnet", focus_opts=None, history=None,
+                 model_choice: str = DEFAULT_MODEL, focus_opts=None, history=None,
                  output_fmt: str = "full") -> dict:
     if focus_opts is None:
         focus_opts = []
@@ -609,6 +609,7 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
     api_response = client.messages.create(
         model=model_id,
         max_tokens=max_tokens,
+        output_config={"effort": EFFORT},
         system=system_prompt,
         messages=messages,
     )
@@ -707,7 +708,7 @@ def status():
 def query():
     data         = request.get_json()
     user_message = data.get("message", "").strip()
-    model_choice = data.get("model", "sonnet")
+    model_choice = data.get("model", DEFAULT_MODEL)
     focus_opts   = data.get("focus", [])
     history      = data.get("history", [])
     role         = data.get("role", "outpatient")

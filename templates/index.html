@@ -830,10 +830,10 @@
     <span class="logo-sub">ICD-10-CM &amp; CPT · FY2026</span>
   </div>
   <div class="topbar-center">
-    <button class="model-btn active-sonnet" id="btn-sonnet" onclick="setModel('sonnet')">
+    <button class="model-btn" id="btn-sonnet" onclick="setModel('sonnet')">
       ◆ Sonnet
     </button>
-    <button class="model-btn" id="btn-opus" onclick="setModel('opus')">
+    <button class="model-btn active-opus" id="btn-opus" onclick="setModel('opus')">
       ◈ Opus
     </button>
     <button class="model-btn" id="btn-fable" onclick="setModel('fable')" title="Claude Fable: thinks before it answers. Slower, and it costs more per question.">
@@ -1105,7 +1105,7 @@
 </div>
 
 <script>
-let currentModel  = 'sonnet';
+let currentModel  = 'opus';
 let currentMode   = 'query';
 let currentRole   = 'outpatient';
 let currentFormat = 'full';

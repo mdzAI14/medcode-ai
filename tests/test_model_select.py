@@ -35,23 +35,40 @@ def thinking(t="working it out"):
 
 # ── which model a button stands for ──────────────────────────────────────────
 
-def test_sonnet_and_opus_are_what_they_were():
-    assert pick("sonnet") == ("claude-sonnet-4-6", 4500)
-    assert pick("opus") == ("claude-opus-4-5", 4500)
-
-
-def test_fable_has_its_own_id_and_a_higher_output_limit():
+def test_each_button_calls_the_current_model_of_its_family():
+    assert pick("sonnet") == ("claude-sonnet-5-5", 16000)
+    assert pick("opus") == ("claude-opus-5-5", 16000)
     assert pick("fable") == ("claude-fable-5-2", 16000)
 
 
+def test_no_button_calls_a_model_of_the_generation_before():
+    for model in model_select.MODELS.values():
+        assert re.fullmatch(r"claude-(sonnet|opus|fable)-5-[0-9]", model["id"]), model["id"]
+
+
+def test_every_button_has_the_same_room_for_thinking_and_answer():
+    # All three models think before they answer, and the thinking counts
+    # toward the output limit.
+    assert {model["max_tokens"] for model in model_select.MODELS.values()} == {16000}
+
+
+def test_every_question_is_asked_at_high_effort():
+    assert model_select.EFFORT == "high"
+
+
+def test_opus_is_the_default_model():
+    assert model_select.DEFAULT == "opus"
+    assert pick("opus") != pick("sonnet") and pick("opus") != pick("fable")
+
+
 def test_any_other_value_gets_the_default_model():
-    for value in ("", "haiku", "FABLE", None, 7, ["fable"], {"a": 1}):
-        assert pick(value) == pick("sonnet")
+    for value in ("", "haiku", "FABLE", "OPUS", None, 7, ["fable"], {"a": 1}):
+        assert pick(value) == pick("opus")
 
 
 def test_there_are_exactly_three_buttons_worth_of_models():
     assert sorted(model_select.MODELS) == ["fable", "opus", "sonnet"]
-    assert model_select.DEFAULT == "sonnet"
+    assert model_select.DEFAULT in model_select.MODELS
 
 
 def test_no_output_limit_is_too_high_for_a_plain_request():
@@ -132,7 +149,7 @@ def test_a_text_block_without_text_is_passed_over():
 
 def test_app_py_takes_the_model_and_the_limit_from_this_module():
     src = read("app.py")
-    assert src.count("from model_select import pick as pick_model, reply_text\n") == 1
+    assert src.count("from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text\n") == 1
     assert src.count("    model_id, max_tokens = pick_model(model_choice)\n") == 1
     assert src.count("        max_tokens=max_tokens,\n") == 1
     assert "max_tokens=4500" not in src
@@ -148,12 +165,31 @@ def test_app_py_names_no_model_id_itself():
     assert re.findall(r"claude-[a-z]+-[0-9]", read("app.py")) == []
 
 
-def test_app_py_sends_no_sampling_setting():
-    # Fable takes no temperature, top_p or top_k; the call never had them.
-    src = read("app.py")
+def the_call(src):
     call = src[src.index("client.messages.create("):]
-    call = call[:call.index(")\n") + 1]
-    assert re.findall(r"\b(temperature|top_p|top_k|thinking)\b", call) == []
+    return call[:call.index("\n    )\n")]
+
+
+def test_app_py_sends_no_sampling_setting():
+    # These models take no temperature, top_p or top_k; the call never had
+    # them. Thinking is left to the model, which has it on by itself.
+    call = the_call(read("app.py"))
+    assert re.findall(r"\b(temperature|top_p|top_k|thinking|betas)\b", call) == []
+
+
+def test_app_py_sends_the_effort_with_every_question():
+    src = read("app.py")
+    call = the_call(src)
+    assert call.count('        output_config={"effort": EFFORT},\n') == 1
+    assert call.count("output_config") == 1 and src.count("output_config") == 1
+    assert re.findall(r"\b(low|medium|high|xhigh|max)\b", call.replace("max_tokens", "")) == []
+
+
+def test_app_py_takes_the_default_model_from_this_module():
+    src = read("app.py")
+    assert src.count('    model_choice = data.get("model", DEFAULT_MODEL)\n') == 1
+    assert src.count("                 model_choice: str = DEFAULT_MODEL, focus_opts=None, history=None,\n") == 1
+    assert re.findall(r"""["'](sonnet|opus|fable)["']""", src) == []
 
 
 # ── the buttons on the main page ─────────────────────────────────────────────
@@ -165,7 +201,18 @@ def test_the_top_bar_has_the_three_buttons_in_order():
     assert re.findall(r'id="btn-([a-z]+)" onclick="setModel\(\'([a-z]+)\'\)"', bar) == [
         ("sonnet", "sonnet"), ("opus", "opus"), ("fable", "fable")]
     assert "Fable" in bar
-    assert bar.count("active-") == 1 and 'class="model-btn active-sonnet" id="btn-sonnet"' in bar
+    assert bar.count("active-") == 1 and 'class="model-btn active-opus" id="btn-opus"' in bar
+
+
+def test_the_page_opens_on_the_default_model():
+    page = read("templates", "index.html")
+    start = page.index('<div class="topbar-center">')
+    bar = page[start:page.index("</div>", start)]
+    assert re.findall(r'class="model-btn active-([a-z]+)" id="btn-([a-z]+)"', bar) == [
+        (model_select.DEFAULT, model_select.DEFAULT)]
+    assert re.findall(r"let currentModel\s*=\s*'([a-z]*)';", page) == [model_select.DEFAULT]
+    # set in two places only: the start value and setModel()
+    assert len(re.findall(r"\bcurrentModel\s*=[^=]", page)) == 2
 
 
 def test_choosing_a_model_lights_its_button_and_only_its_button():

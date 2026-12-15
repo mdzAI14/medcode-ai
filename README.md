@@ -228,6 +228,30 @@ BILL. Header flags fire where ICD-10-CM offers no billable "unspecified" leaf; f
 documentation the model returns a valid unspecified code directly (`M16.9`, `M17.9`), so the
 flag is a targeted correction rather than a routine one. Excerpted from a longer response.*
 
+![The model picker in the top bar, set to a local model](docs/images/main-model-picker.png)
+
+*The model picker in the top bar: Sonnet, Opus and Fable for Anthropic, then the local
+models ticked on the Settings page (here `qwen3:4b`). The words beside it say where the next
+question goes; the section Choosing a provider has the details.*
+
+![The Settings page with the local model server section](docs/images/settings-local-server.png)
+
+*The Settings page: the Anthropic API key (none saved in this picture), the local model
+server with the model ticked from the list the server gave and its context length, the
+values the coding assistant opens on, and the pipeline's effort and spending limits.*
+
+![One stored case of medcode-eval's final run on the Pipeline page](docs/images/pipeline-case-c-ophtho-002.png)
+
+*The Pipeline page for `c-ophtho-002`, one of the 30 Part C cases of medcode-eval's final
+pipeline run, shown as stored: the note with the passage the final code rests on marked,
+the first answer (`H40.1133`, a stage the note does not state) and the final code after the
+lookups (`H40.1130`, the gold), the dropped code with its reason, the drafted provider query,
+the review points and the lookups.*
+
+These three pictures were made with a headless browser from the code in this repository,
+with no saved cases, no API key and a stand-in local model server; the stored case is
+medcode-eval's own record.
+
 ---
 
 ## The Pipeline screen

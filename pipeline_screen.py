@@ -419,7 +419,9 @@ def pipeline_run_view(run_id):
 
 def create_app():
     """The screen alone, for looking at it without the rest of the app."""
+    import local_only
     app = Flask(__name__)
+    local_only.init(app)
     app.register_blueprint(bp)
 
     @app.route("/")

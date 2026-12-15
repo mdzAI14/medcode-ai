@@ -36,9 +36,10 @@ Rules, all checked before anything is sent:
 - The effort of a run is one of EFFORTS, chosen on the page. Anything else
   is refused.
 
-The key is this app's own (the variable KEY_ENV of its environment, the one
-the app's model buttons use). It is read when a request is made, is kept
-nowhere and is never part of a message or a file.
+The key is this app's own, the one its model buttons use: the key saved on
+the Settings page, else the variable KEY_ENV of its environment (app_keys.py).
+It is read when a request is made and is never part of a message or a file
+of a run.
 
 Everything a run writes goes into one folder per note under RUNS_DIR
 (pipeline_runs/ beside this file unless MEDCODE_PIPELINE_RUNS_DIR names
@@ -53,6 +54,7 @@ import re
 import threading
 from pathlib import Path
 
+import app_keys
 import pipeline_screen as ps
 
 # The settings of medcode-eval's stored run, so that a note run here is
@@ -274,9 +276,9 @@ def _backend(model, runner, env_file, transport, effort):
 
     class AppKeyBackend(model.ToolBackend):
         def _headers(self):
-            key = os.environ.get(self.key_env, "")
+            key = app_keys.get("anthropic")
             if not key:
-                raise runner.RemoteAbort("no value for %s in the app's environment" % self.key_env)
+                raise runner.RemoteAbort("no Anthropic API key in this app")
             return {"x-api-key": key, "anthropic-version": runner.API_VERSION,
                     "content-type": "application/json"}
 
@@ -322,8 +324,8 @@ def run_note(text, synthetic, effort=None, transport=None):
                           "and one note may cost up to %.2f USD. Raise the monthly limit on the "
                           "Pipeline page to go on, or wait for the next month."
                           % (already, month_usd, month, note_usd))
-        if not os.environ.get(KEY_ENV):
-            raise Refused("This app has no API key in its environment (%s)." % KEY_ENV)
+        if not app_keys.get("anthropic"):
+            raise Refused("This app has no Anthropic API key. Add one on the Settings page.")
         with ps._no_bytecode():
             pipeline, part_b, _codeinfo = ps._package(root)
             model = importlib.import_module("medcode_eval.pipeline.model")

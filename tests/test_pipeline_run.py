@@ -224,6 +224,7 @@ def _env(tmp_path, monkeypatch, root):
     monkeypatch.delenv(pr.NOTE_USD_ENV, raising=False)
     monkeypatch.delenv(pr.MONTH_USD_ENV, raising=False)
     monkeypatch.setenv("MEDCODE_SETTINGS_FILE", str(tmp_path / "settings.json"))
+    monkeypatch.setenv("MEDCODE_KEYS_FILE", str(tmp_path / "keys.json"))
     monkeypatch.setattr(pr, "_today", lambda: TODAY)
     monkeypatch.setattr(pr, "_TRANSPORT", None)
     monkeypatch.setattr(sys, "dont_write_bytecode", False)
@@ -452,9 +453,9 @@ def test_a_long_piece_of_a_test_case_is_refused_and_a_short_common_phrase_is_not
 
 def test_without_a_key_nothing_is_run(env, monkeypatch):
     monkeypatch.delenv(pr.KEY_ENV)
-    assert "ANTHROPIC_API_KEY" in refused()
-    monkeypatch.setenv(pr.KEY_ENV, "")
-    assert "no API key" in refused()
+    assert "no Anthropic API key. Add one on the Settings page." in refused()
+    monkeypatch.setenv(pr.KEY_ENV, "  ")
+    assert "no Anthropic API key" in refused()
     assert not env.runs.exists()
 
 

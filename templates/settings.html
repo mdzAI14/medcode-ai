@@ -63,6 +63,12 @@
   .miss { color: var(--red); background: var(--red-bg); border-color: rgba(196, 112, 112, .3); }
   .warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(201, 169, 90, .3); }
   .note { margin: 12px 0; }
+  .keyform { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: 184px; flex-basis: 100%; }
+  input.keybox {
+    width: 26em; background: var(--bg2); color: var(--text); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 5px 8px; font-family: inherit; font-size: 13px;
+  }
+  button.small { margin-top: 0; padding: 5px 12px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -85,6 +91,26 @@
   {% if problem %}<p class="note"><span class="tag miss">not saved</span> {{ problem }}</p>{% endif %}
   {% if settings_problem %}<p class="note"><span class="tag warn">cannot be read</span> {{ settings_problem }}</p>{% endif %}
   {% if limits_problem %}<p class="note"><span class="tag warn">cannot be read</span> {{ limits_problem }}</p>{% endif %}
+  {% if key_done %}<p class="note"><span class="tag ok">key</span> {{ key_done }}</p>{% endif %}
+  {% if key_note %}<p class="note"><span class="tag {{ 'ok' if key_ok else 'warn' }}">check</span> {{ key_note }}</p>{% endif %}
+  {% if key_problem %}<p class="note"><span class="tag miss">key not saved</span> {{ key_problem }}</p>{% endif %}
+
+  <h2>API key</h2>
+  <div class="card">
+    {% for row in key_rows %}
+    <div class="row"><span class="name">{{ row.label }}</span>
+      <span id="key-{{ row.provider }}">{% if row.where == "page" %}A key is saved on this page, ending …{{ row.tail }}.{% elif row.where == "environment" %}The key comes from the environment (.env), ending …{{ row.tail }}. A key saved here takes its place.{% else %}No key yet. Questions to the coding assistant and runs of the pipeline need one.{% endif %}</span>
+      <form method="post" action="{{ url_for('settings_screen.settings_key') }}" class="keyform">
+        <input type="hidden" name="provider" value="{{ row.provider }}">
+        <input class="keybox" type="password" name="key" autocomplete="off" spellcheck="false" placeholder="Paste a new key here">
+        <button class="go small" type="submit" name="action" value="save">Save key</button>
+        {% if row.where %}<button class="go small" type="submit" name="action" value="check" formnovalidate>Check</button>{% endif %}
+        {% if row.where == "page" %}<button class="go small" type="submit" name="action" value="remove" formnovalidate>Remove</button>{% endif %}
+      </form>
+      <span class="what">Kept in a file beside the app that only your user can read; git ignores it. It is never shown again, and it goes only to {{ row.label }}'s API. Check asks {{ row.label }} for its list of models, which costs nothing.</span>
+    </div>
+    {% endfor %}
+  </div>
 
   <form method="post" action="{{ url_for('settings_screen.settings_save') }}" id="settings-form">
     <h2>Coding assistant</h2>

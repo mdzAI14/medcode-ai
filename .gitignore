@@ -23,6 +23,10 @@ logs/
 pipeline_runs/
 # The values saved on the Settings page: local, never for the repository
 settings.json
+settings.json.new
+# The API keys saved on the Settings page: secret, never for the repository
+keys.json
+keys.json.new
 
 # Env / secrets
 .env

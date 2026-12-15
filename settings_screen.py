@@ -1,6 +1,7 @@
 """Settings screen: one page, /settings, for the values the app opens on.
 
-It shows and saves, in one form with one Save button:
+It shows where the API key comes from and takes a new one (app_keys.py),
+and it shows and saves, in one form with one Save button:
 
 - for the coding assistant on the main page: the output format, the coder
   role and the model it opens on (app_settings.py keeps them);
@@ -22,6 +23,7 @@ No network and no model call.
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
+import app_keys
 import app_settings
 
 bp = Blueprint("settings_screen", __name__)
@@ -48,7 +50,16 @@ def _home_url():
     return url_for("index") if "index" in current_app.view_functions else None
 
 
-def _page(values=None, month_text=None, note_text=None, problem="", saved=False, status=200):
+def _key_rows():
+    rows = []
+    for provider, info in app_keys.PROVIDERS.items():
+        where, tail = app_keys.where(provider)
+        rows.append({"provider": provider, "label": info["label"], "where": where, "tail": tail})
+    return rows
+
+
+def _page(values=None, month_text=None, note_text=None, problem="", saved=False, status=200,
+          key_note="", key_ok=False, key_problem=""):
     import pipeline_run
     stored, settings_problem = app_settings.load()
     limits_problem = ""
@@ -68,6 +79,9 @@ def _page(values=None, month_text=None, note_text=None, problem="", saved=False,
         month_max=pipeline_run.MONTH_USD_MAX, note_min=pipeline_run.NOTE_USD_MIN,
         note_max=pipeline_run.NOTE_USD_MAX, problem=problem, saved=saved,
         settings_problem=settings_problem, limits_problem=limits_problem,
+        key_rows=_key_rows(), key_note=key_note, key_ok=key_ok, key_problem=key_problem,
+        key_done={"saved": "The key is saved.", "removed": "The key saved on this page is removed."}
+        .get(request.args.get("key"), ""),
         home_url=_home_url(), pipeline_url=url_for("pipeline_screen.pipeline_list")
         if "pipeline_screen.pipeline_list" in current_app.view_functions else None), status
 
@@ -98,3 +112,26 @@ def settings_save():
     app_settings.save(values)
     pipeline_run.save_limits(month_usd, note_usd)
     return redirect(url_for("settings_screen.settings_page", saved="1"), code=303)
+
+
+@bp.route("/settings/key", methods=["POST"])
+def settings_key():
+    """Save, check or remove the API key of one provider. The key typed is
+    never put into a page, a message or a log."""
+    from pipeline_screen import _from_this_app
+    provider, action = request.form.get("provider", ""), request.form.get("action", "")
+    if not _from_this_app():
+        return _page(key_problem="The request did not come from this app's own page.", status=400)
+    if provider not in app_keys.PROVIDERS or action not in ("save", "check", "remove"):
+        return _page(key_problem="That is not something this page does.", status=400)
+    if action == "check":
+        ok, sentence = app_keys.check(provider)
+        return _page(key_note=sentence, key_ok=ok)
+    if action == "remove":
+        app_keys.remove(provider)
+        return redirect(url_for("settings_screen.settings_page", key="removed"), code=303)
+    try:
+        app_keys.save(provider, request.form.get("key", ""))
+    except app_keys.Refused as exc:
+        return _page(key_problem=str(exc), status=400)
+    return redirect(url_for("settings_screen.settings_page", key="saved"), code=303)

@@ -1,5 +1,4 @@
 from flask import Flask, request, jsonify, render_template
-from flask_cors import CORS
 import anthropic
 import json
 import os
@@ -14,12 +13,14 @@ from mednec import determine_medical_necessity, determine_covered_procedures
 from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
 from settings_screen import bp as settings_bp
+import app_keys
+import local_only
 from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text
 
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)
+local_only.init(app)       # answers only requests addressed to this machine by name
 app.register_blueprint(pipeline_bp)
 app.register_blueprint(settings_bp)
 
@@ -35,7 +36,19 @@ NEAR_MISS_LOG_PATH = os.path.join(BASE_DIR, "logs", "cache_near_miss.jsonl")
 os.makedirs(os.path.dirname(NEAR_MISS_LOG_PATH), exist_ok=True)
 
 # ── Anthropic client ──────────────────────────────────────────────────────────
-client = anthropic.Anthropic()
+# The key is the one saved on the Settings page, else ANTHROPIC_API_KEY of the
+# environment (.env). It is looked up for every question, so a key saved on
+# the page counts at once; the client is made again only when the key changes.
+NO_KEY = "No Anthropic API key yet. Add one on the Settings page (⚙ Settings in the top bar)."
+_clients = {}
+
+
+def anthropic_client():
+    key = app_keys.get("anthropic")
+    if key not in _clients:
+        _clients.clear()
+        _clients[key] = anthropic.Anthropic(api_key=key)
+    return _clients[key]
 
 # ── ChromaDB collections (lazy-loaded) ───────────────────────────────────────
 _embed_fn      = None
@@ -608,6 +621,7 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
     ]
     messages = clean_history + [{"role": "user", "content": user_message}]
 
+    client = anthropic_client()
     api_response = client.messages.create(
         model=model_id,
         max_tokens=max_tokens,
@@ -703,6 +717,7 @@ def status():
         "rag_ready":    icd is not None,
         "code_count":   icd.count() if icd else 0,
         "cache_count":  cache.count() if cache else 0,
+        "key":          bool(app_keys.get("anthropic")),
     })
 
 
@@ -744,6 +759,8 @@ def query():
         })
 
     # ── 2. Live answer (RAG + prompt assembly + Anthropic call) ───────────
+    if not app_keys.get("anthropic"):
+        return jsonify({"error": NO_KEY}), 400
     try:
         result = live_answer(user_message, role, model_choice, focus_opts, history, output_fmt)
     except anthropic.APIError as e:
@@ -1242,5 +1259,6 @@ if __name__ == "__main__":
     init_db()
     get_icd_col()
     get_cache_col()
-    print("\n  MedCode AI → http://localhost:5000\n")
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    print("\n  MedCode AI → http://localhost:%d\n" % local_only.port())
+    # On this machine only unless MEDCODE_HOST says otherwise (see local_only.py).
+    app.run(host=local_only.host(), port=local_only.port(), debug=True)

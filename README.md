@@ -335,7 +335,7 @@ value the app opens as it always has: Full detail, Outpatient, Opus, effort
 ## Setup and run
 
 Prerequisites: Python 3, and the packages in `requirements.txt`
-(`anthropic`, `flask`, `flask-cors`, `chromadb`, `sentence-transformers`, `python-dotenv`).
+(`anthropic`, `flask`, `chromadb`, `sentence-transformers`, `python-dotenv`).
 
 ```bash
 python -m venv .venv
@@ -343,10 +343,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-**API key.** The app loads environment variables from a `.env` file at startup; the
-Anthropic SDK reads the key from `ANTHROPIC_API_KEY`. Provide that variable however you
-prefer (a `.env` file or the process environment) — it is never committed (`.env` is
-gitignored).
+**API key.** Start the app, open http://localhost:5000, click ⚙ Settings and paste your
+Anthropic API key under *API key*; **Check** asks Anthropic whether it takes the key, at no
+cost. The key is kept in `keys.json` beside the app (`MEDCODE_KEYS_FILE` names another
+place), readable only by the user who runs the app, and git ignores it. It is never shown
+again: the page shows only its last four characters. Until a key is saved there, the app
+uses `ANTHROPIC_API_KEY` from the environment or from a `.env` file, as before. Answers
+the semantic cache already holds are served without a key; a new question needs one, and
+without it the page says so. API use is billed by Anthropic, apart from any Claude plan.
 
 **Data the repo does not ship.** The large, machine-generated stores are gitignored
 (`scenarios.db`, `ncci.db`, `chromadb/`, `data/` (except the pseudo-negation lexicon, see
@@ -374,8 +378,17 @@ be built or copied over before the app is useful:
 **Run (development):**
 
 ```bash
-python app.py     # serves on 0.0.0.0:5000 with Flask debug + auto-reload
+python app.py     # serves on 127.0.0.1:5000 with Flask debug + auto-reload
 ```
+
+**Who can reach it.** The app calls paid models with your key, so it answers on this
+machine only: it listens on `127.0.0.1`, and it answers only requests addressed to
+`localhost`, `127.0.0.1` or `::1`, which stops another web page from reaching it through a
+name of its own that points at your machine. It sends no CORS header, so other sites' pages
+cannot read its answers either. To use it from another device you have to say so:
+`MEDCODE_HOST=0.0.0.0` (every network interface) and `MEDCODE_ALLOWED_HOSTS` with the
+names or addresses the other device uses; then anyone who can reach that address can use
+the app and your key. `MEDCODE_PORT` changes the port (5000).
 
 In deployment it runs as a long-lived systemd service on the same port. Note that Flask's
 debug auto-reloader picks up source edits without a manual restart — but
@@ -396,6 +409,8 @@ model_select.py        The model behind each top-bar button, and how a reply is 
 templates/pipeline.html  Pipeline screen pages (the list, one page per case, one per run of a note)
 templates/pipeline_panel.html  The short summary of a run that the main page shows under an answer
 app_settings.py        The values the app opens on, kept in settings.json
+app_keys.py            The API key saved on the Settings page, kept in keys.json (mode 600)
+local_only.py          The app answers on this machine only (127.0.0.1, local host names)
 settings_screen.py     The Settings page (/settings), and the values it gives every page
 templates/settings.html  The Settings page
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard

@@ -1382,6 +1382,7 @@ async function checkStatus() {
       dot.classList.add('off');
       txt.textContent = 'RAG not ready — run python3 ingest.py on the server';
     }
+    if (data.key === false) txt.textContent += ' · No Anthropic API key yet: add one on ⚙ Settings';
   } catch {
     document.getElementById('status-dot').classList.add('off');
     document.getElementById('status-text').textContent = 'Server not reachable';

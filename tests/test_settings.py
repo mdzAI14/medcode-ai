@@ -59,6 +59,7 @@ def env(tmp_path, monkeypatch):
     e.runs = tmp_path / "runs"
     e.root = base.build_eval(tmp_path / "eval")
     monkeypatch.setenv(st.FILE_ENV, str(e.file))
+    monkeypatch.setenv("MEDCODE_KEYS_FILE", str(tmp_path / "keys.json"))
     monkeypatch.setenv(pr.RUNS_DIR_ENV, str(e.runs))
     monkeypatch.setenv(ps.ENV_VAR, e.root)
     monkeypatch.delenv(pr.NOTE_USD_ENV, raising=False)
@@ -258,7 +259,7 @@ def test_without_the_settings_page_the_main_page_keeps_its_own_values(env):
     app = ps.create_app()
     with app.test_request_context("/"):
         html = flask.render_template("index.html")
-    assert start_of(html) == {} and "⚙ Settings" not in html
+    assert start_of(html) == {} and "⚙ Settings</a>" not in html
     assert "let currentModel  = 'opus';" in html and "let currentFormat = 'full';" in html
 
 
@@ -281,7 +282,7 @@ def test_app_py_registers_the_settings_page():
     assert text.count("from settings_screen import bp as settings_bp\n") == 1
     assert text.count("app.register_blueprint(settings_bp)\n") == 1
     assert text.index("app = Flask(__name__)") < text.index("app.register_blueprint(settings_bp)")
-    assert [r.rule for r in full_app().url_map.iter_rules() if r.endpoint.startswith("settings_screen.")] == ["/settings", "/settings"]
+    assert [r.rule for r in full_app().url_map.iter_rules() if r.endpoint.startswith("settings_screen.")] == ["/settings", "/settings", "/settings/key"]
 
 
 # ── the main page: the values it opens on, and the open case kept ────────────

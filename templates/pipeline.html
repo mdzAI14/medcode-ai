@@ -135,22 +135,28 @@
     <form method="post" action="{{ url_for('pipeline_screen.pipeline_run_note') }}" id="run-form">
       <textarea class="paste" name="note" required minlength="{{ mine.min_chars }}" maxlength="{{ mine.max_chars }}" placeholder="Paste a synthetic note here.">{{ draft }}</textarea>
       <div class="runline">
+        <span class="muted">Effort:</span>
+        {% for e in mine.efforts %}<label><input type="radio" name="effort" value="{{ e }}"{% if e == chosen %} checked{% endif %}> {{ e }}{% if e == mine.effort_measured %} (as the stored run was measured){% endif %}</label>
+        {% endfor %}
+      </div>
+      <div class="runline">
         <label><input type="checkbox" name="synthetic" value="yes" required> This note is synthetic. It describes no real patient.</label>
         <button class="go" type="submit" id="run-go"{% if not mine.can_run %} disabled{% endif %}>Run the pipeline</button>
-        <span class="muted small" id="run-wait" hidden>Running. This takes about a minute; keep this tab open.</span>
+        <span class="muted small" id="run-wait" hidden>Running. This takes a minute or more, longer at effort high; keep this tab open.</span>
       </div>
     </form>
-    <p class="what">This costs money: one run makes several calls to {{ mine.model }} with this app's own API key.{% if mine.spent is not none %} Limits: {{ "%.2f"|format(mine.note_usd) }} USD for one note and {{ "%.2f"|format(mine.total_usd) }} USD for all notes; spent so far: {{ "%.4f"|format(mine.spent) }} USD. A run stops before a request that could pass a limit.{% if not mine.can_run and not mine.problem %} <span class="tag warn">the limit for all notes is reached</span> Raise <span class="code">{{ mine.total_env }}</span> to go on.{% endif %}{% endif %} Diagnosis codes only, for {{ data.code_set }}. A note that is one of medcode-eval's test cases is refused.</p>
+    <p class="what">This costs money: one run makes several calls to {{ mine.model }} with this app's own API key.{% if mine.spent is not none %} Limits: {{ "%.2f"|format(mine.note_usd) }} USD for one note and {{ "%.2f"|format(mine.total_usd) }} USD for all notes; spent so far: {{ "%.4f"|format(mine.spent) }} USD. A run stops before a request that could pass a limit.{% if not mine.can_run and not mine.problem %} <span class="tag warn">the limit for all notes is reached</span> Raise <span class="code">{{ mine.total_env }}</span> to go on.{% endif %}{% endif %} Diagnosis codes only, for {{ data.code_set }}. A note that is one of medcode-eval's test cases is refused. Effort: the stored run below was made at {{ mine.effort_measured }}; a run at high lets the model think longer, costs more, and is not a repeat of that measurement.</p>
   </div>
 
   {% if mine.runs %}
   <h2>Your runs</h2>
   <div class="card" style="padding:4px 6px">
   <table>
-    <tr><th>Run</th><th>Note begins</th><th>Status</th><th>First answer</th><th>Final answer</th><th>Queries</th><th>Cost, USD</th></tr>
+    <tr><th>Run</th><th>Effort</th><th>Note begins</th><th>Status</th><th>First answer</th><th>Final answer</th><th>Queries</th><th>Cost, USD</th></tr>
     {% for r in mine.runs %}
     <tr>
       <td><a class="code" href="{{ url_for('pipeline_screen.pipeline_run_view', run_id=r.id) }}">{{ r.id }}</a></td>
+      <td class="small">{{ r.effort or "not recorded" }}</td>
       <td class="small">{{ r.first_line }}</td>
       <td><span class="tag {{ 'ok' if r.status == 'complete' else 'warn' }}">{{ r.status | replace("_", " ") }}</span></td>
       <td>{% for code in r.first_codes %}<span class="code">{{ code }}</span> {% endfor %}</td>
@@ -208,8 +214,8 @@
 
   <h1><span class="code">{{ case.id }}</span></h1>
   {% if view == "run" %}
-  <p class="lede">Your note, run through the pipeline · {{ run.model }} · cost: {% if run.cost is none %}not known{% else %}{{ "%.4f"|format(run.cost) }} USD{% endif %}</p>
-  <p class="what">There is no gold answer for this note, so nothing on this page is scored. {{ data.code_set }}{% if data.code_set %}. {% endif %}Diagnosis codes only.{% if case.status != "complete" and not run.message %} <span class="tag warn">status: {{ case.status | replace("_", " ") }}</span>{% endif %}</p>
+  <p class="lede">Your note, run through the pipeline · {{ run.model }} · effort {{ run.effort or "not recorded" }} · cost: {% if run.cost is none %}not known{% else %}{{ "%.4f"|format(run.cost) }} USD{% endif %}</p>
+  <p class="what">There is no gold answer for this note, so nothing on this page is scored. {{ data.code_set }}{% if data.code_set %}. {% endif %}Diagnosis codes only.{% if run.effort and run.effort != run.effort_measured %} The stored run on the test cases was made at effort {{ run.effort_measured }}, so this run is not a repeat of that measurement.{% endif %}{% if case.status != "complete" and not run.message %} <span class="tag warn">status: {{ case.status | replace("_", " ") }}</span>{% endif %}</p>
   {% if run.message %}<div class="card" style="margin-top:12px"><span class="tag warn">{{ run.status | replace("_", " ") }}</span> {{ run.message }}</div>{% endif %}
   {% if not data.titles_ok %}<p class="what"><span class="tag warn">code titles are not shown</span> medcode-eval's lookup could not be loaded.</p>{% endif %}
   {% else %}

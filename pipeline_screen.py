@@ -288,11 +288,14 @@ def pipeline_list():
     return _list_page(data)
 
 
-def _list_page(data, draft="", problem=""):
-    """The list page: the box for a note, the user's own runs, the stored run."""
+def _list_page(data, draft="", problem="", effort=None):
+    """The list page: the box for a note, the user's own runs, the stored run.
+    The effort that is ticked is the one given when the page offers it, and
+    the page's own first choice otherwise."""
     import pipeline_run
+    chosen = effort if effort in pipeline_run.EFFORTS else pipeline_run.EFFORT_DEFAULT
     return render_template("pipeline.html", view="list", data=data, home_url=_home_url(),
-                           mine=pipeline_run.overview(), draft=draft, problem=problem)
+                           mine=pipeline_run.overview(), draft=draft, problem=problem, chosen=chosen)
 
 
 @bp.route("/pipeline/<case_id>")
@@ -331,12 +334,13 @@ def pipeline_run_note():
     if page is not None:
         return page
     text = request.form.get("note", "")
+    effort = request.form.get("effort")     # None when the form sent no choice
     try:
         if not _from_this_app():
             raise pipeline_run.Refused("The request did not come from this app's own page.")
-        run_id = pipeline_run.run_note(text, request.form.get("synthetic") == "yes")
+        run_id = pipeline_run.run_note(text, request.form.get("synthetic") == "yes", effort=effort)
     except pipeline_run.Refused as exc:
-        return _list_page(data, draft=text, problem=str(exc)), 400
+        return _list_page(data, draft=text, problem=str(exc), effort=effort), 400
     return redirect(url_for("pipeline_screen.pipeline_run_view", run_id=run_id), code=303)
 
 

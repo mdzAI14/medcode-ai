@@ -24,6 +24,8 @@ Rules, all checked before anything is sent:
   all notes together up to TOTAL_USD: a note is not started unless the
   whole per-note limit still fits under the total.
 - One note at a time.
+- The effort of a run is one of EFFORTS, chosen on the page. Anything else
+  is refused.
 
 The key is this app's own (the variable KEY_ENV of its environment, the one
 the app's model buttons use). It is read when a request is made, is kept
@@ -49,6 +51,13 @@ import pipeline_screen as ps
 MODEL = "claude-opus-5-5"
 EFFORT = "medium"
 MAX_TOKENS = 16000
+
+# The effort is the one setting the page lets the user choose: EFFORT, as
+# the stored run was measured, or high. A run at high is not a repeat of
+# that measurement, and the page says so. The first of EFFORTS is the one a
+# run gets when the page sends no choice.
+EFFORTS = ("high", EFFORT)
+EFFORT_DEFAULT = EFFORTS[0]
 KEY_ENV = "ANTHROPIC_API_KEY"
 PRICE_IN = 4.0
 PRICE_OUT = 20.0
@@ -153,7 +162,7 @@ def next_id(folder):
     return "r%04d" % (max(numbers, default=0) + 1)
 
 
-def _backend(model, runner, env_file, transport):
+def _backend(model, runner, env_file, transport, effort):
     """medcode-eval's model backend with one thing changed: the key comes
     from this app's environment instead of from a .env file."""
     if not callable(getattr(model.ToolBackend, "_headers", None)) or not hasattr(runner, "API_VERSION"):
@@ -170,7 +179,7 @@ def _backend(model, runner, env_file, transport):
     # env_file names a file that does not exist: were the change above ever
     # not used, there would be no key rather than another folder's key.
     extra = {} if transport is None else {"transport": transport}
-    return AppKeyBackend(MODEL, KEY_ENV, effort=EFFORT, max_tokens=MAX_TOKENS,
+    return AppKeyBackend(MODEL, KEY_ENV, effort=effort, max_tokens=MAX_TOKENS,
                          env_file=str(env_file), **extra)
 
 
@@ -178,10 +187,11 @@ def _write_json(path, value):
     path.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 
-def run_note(text, synthetic, transport=None):
-    """Run one note. Returns the id of its run folder, whatever the run's
-    outcome was; the outcome is in that folder. Raises Refused when the
-    note is not run at all, and ps.EvalNotFound without medcode-eval."""
+def run_note(text, synthetic, effort=None, transport=None):
+    """Run one note at the effort given (None: EFFORT_DEFAULT). Returns the
+    id of its run folder, whatever the run's outcome was; the outcome is in
+    that folder. Raises Refused when the note is not run at all, and
+    ps.EvalNotFound without medcode-eval."""
     if not synthetic:
         raise Refused("Tick the box first: only synthetic notes are run here, never a "
                       "real patient's.")
@@ -190,6 +200,10 @@ def run_note(text, synthetic, transport=None):
         raise Refused("The note is too short to code (under %d characters)." % MIN_CHARS)
     if len(note) > MAX_CHARS:
         raise Refused("The note is too long (over %d characters)." % MAX_CHARS)
+    if effort is None:
+        effort = EFFORT_DEFAULT
+    if not isinstance(effort, str) or effort not in EFFORTS:
+        raise Refused("Choose the effort for the run: %s." % " or ".join(EFFORTS))
     root = ps.eval_dir()
     note_usd, total_usd = caps()
     folder = runs_dir()
@@ -216,15 +230,15 @@ def run_note(text, synthetic, transport=None):
             run_id = next_id(folder)
             run_dir = folder / run_id
             backend = _backend(model, runner, run_dir / "no-such.env",
-                               _TRANSPORT if transport is None else transport)
+                               _TRANSPORT if transport is None else transport, effort)
             _RUNNING = run_id
             (run_dir / "cases").mkdir(parents=True)
             (run_dir / "cases" / (run_id + ".md")).write_text(
                 "---\nid: %s\norigin: pasted into the Pipeline screen of MedCode AI; "
                 "synthetic by the page's rule\n---\n%s\n" % (run_id, note), encoding="utf-8")
             ledger = spend.Ledger(run_dir / "ledger.jsonl", PRICE_IN, PRICE_OUT, note_usd, run_id)
-            outcome = {"id": run_id, "model": MODEL, "note_usd": note_usd, "total_usd": total_usd,
-                       "status": "failed", "message": ""}
+            outcome = {"id": run_id, "model": MODEL, "effort": effort, "note_usd": note_usd,
+                       "total_usd": total_usd, "status": "failed", "message": ""}
             try:
                 pipeline.run(run_dir, run_dir, backend, ledger=ledger)
                 if (run_dir / "records" / (run_id + ".json")).is_file():
@@ -274,6 +288,16 @@ def _state(run_dir):
     return status, message, record, cost
 
 
+def _effort(run_dir):
+    """The effort a run was made with: what medcode-eval's own run file
+    says, else what this module noted beside it, else nothing."""
+    settings = (_read_json(run_dir / "run.json") or {}).get("settings")
+    value = settings.get("effort") if isinstance(settings, dict) else None
+    if not isinstance(value, str):
+        value = (_read_json(run_dir / "outcome.json") or {}).get("effort")
+    return value if isinstance(value, str) and re.fullmatch(r"[a-z]{1,12}", value) else ""
+
+
 def _first_line(run_dir):
     try:
         text = (run_dir / "cases" / (run_dir.name + ".md")).read_text(encoding="utf-8")
@@ -289,14 +313,15 @@ def overview():
     newest first. It reads only; it makes no folder."""
     out = {"model": MODEL, "runs": [], "problem": "", "note_usd": None, "total_usd": None,
            "spent": None, "can_run": False, "min_chars": MIN_CHARS, "max_chars": MAX_CHARS,
-           "total_env": TOTAL_USD_ENV, "note_env": NOTE_USD_ENV}
+           "total_env": TOTAL_USD_ENV, "note_env": NOTE_USD_ENV,
+           "efforts": list(EFFORTS), "effort_default": EFFORT_DEFAULT, "effort_measured": EFFORT}
     folder = runs_dir()
     for run_dir in reversed(_run_folders(folder)):
         status, message, record, cost = _state(run_dir)
         record = record or {}
         out["runs"].append({
             "id": run_dir.name, "status": status, "message": message, "cost": cost,
-            "first_line": _first_line(run_dir),
+            "effort": _effort(run_dir), "first_line": _first_line(run_dir),
             "first_codes": record.get("first_codes") or [],
             "final_codes": [f.get("code", "") for f in record.get("final_codes") or []],
             "queries": len(record.get("queries") or [])})
@@ -332,4 +357,5 @@ def load_run(root, run_id):
             "data": {"titles": titles, "titles_ok": titles_ok,
                      "code_set": (record or {}).get("code_set") or run_file.get("code_set") or ""},
             "run": {"id": run_id, "status": status, "message": message, "cost": cost,
-                    "model": run_file.get("model") or MODEL, "has_record": record is not None}}
+                    "model": run_file.get("model") or MODEL, "has_record": record is not None,
+                    "effort": _effort(run_dir), "effort_measured": EFFORT}}

@@ -267,8 +267,12 @@ scored.
 
 This part calls a model and costs money, so it has limits:
 
-- The model and its settings are those of the stored run (`claude-opus-5-5`),
-  called with this app's own key (`ANTHROPIC_API_KEY`).
+- The model is that of the stored run (`claude-opus-5-5`), called with this
+  app's own key (`ANTHROPIC_API_KEY`). One setting is a choice on the page,
+  the effort: `high`, which is ticked when the page opens, or `medium`, as
+  the stored run was measured. A run at `high` lets the model think longer
+  and costs more; it is not a repeat of that measurement, and its page says
+  so. Every run's page and the list of runs show the effort it was made at.
 - One note may cost up to 0.75 USD and all notes together up to 5.00 USD. A
   run stops before a request that could pass the note's limit, and a note is
   not started unless its whole limit still fits under the total. Change the

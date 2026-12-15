@@ -182,7 +182,7 @@
   {% endif %}
 
   <h2>The stored run</h2>
-  <p class="what" style="margin-top:0">One run of the pipeline on medcode-eval's synthetic test cases. Code set of the run: {{ data.code_set }}. The coding assistant on this app's main page looks codes up in ICD-10-CM FY2026. Synthetic notes, no real patient. Counts below are computed from the stored files. For this part no model is called and nothing is written.</p>
+  <p class="what" style="margin-top:0">One run of the pipeline on medcode-eval's synthetic test cases. Code set of the run: {{ data.code_set }}. The coding assistant on this app's main page uses the same code set. Synthetic notes, no real patient. Counts below are computed from the stored files. For this part no model is called and nothing is written.</p>
   {% if not data.titles_ok %}<p class="what"><span class="tag warn">code titles are not shown</span> medcode-eval's lookup could not be loaded.</p>{% endif %}
 
   <div class="grid">

@@ -843,7 +843,7 @@
   <div class="logo">
     <div class="logo-icon">⚕</div>
     MedCode AI
-    <span class="logo-sub">ICD-10-CM &amp; CPT · FY2026</span>
+    <span class="logo-sub">ICD-10-CM &amp; CPT · {{ code_set }}</span>
   </div>
   <div class="topbar-center">
     <select id="model-pick" class="model-pick" onchange="setModel(this.value)" title="The model that answers the next question">
@@ -941,7 +941,7 @@
       <div class="empty-state" id="empty-state">
         <div class="empty-icon">⚕</div>
         <div class="empty-title">MedCode AI</div>
-        <div class="empty-sub">Ask a coding question, paste an op note, or look up a specific code. Backed by 98,186 FY2026 ICD-10-CM codes loaded locally.</div>
+        <div class="empty-sub">Ask a coding question, paste an op note, or look up a specific code. Backed by {{ code_set_count }} {{ code_set }} ICD-10-CM codes loaded locally.</div>
         <div class="suggestions">
           <button class="suggestion" onclick="fillQuery('Patient has type 2 diabetes with diabetic CKD stage 3. What ICD-10-CM codes and sequencing apply?')">
             🩺 Diabetes + CKD sequencing
@@ -949,8 +949,8 @@
           <button class="suggestion" onclick="fillQuery('Laparoscopic appendectomy for ruptured appendix with abscess. CPT and ICD-10 codes?')">
             🔪 Lap appy with rupture
           </button>
-          <button class="suggestion" onclick="fillQuery('What new ICD-10-CM codes were added in FY2026 for mental health?')">
-            🆕 FY2026 new codes
+          <button class="suggestion" onclick="fillQuery('What new ICD-10-CM codes were added in {{ code_set }} for mental health?')">
+            🆕 {{ code_set }} new codes
           </button>
           <button class="suggestion" onclick="fillQuery('Hypertensive heart disease with congestive heart failure. Codes and sequencing?')">
             ❤️ HTN + heart failure
@@ -1345,7 +1345,7 @@ function flashBtn(el) {
 function buildSystemPrompt(ragNote, focusStr) {
   const role   = ROLE_CONFIG[currentRole]?.prompt   || ROLE_CONFIG.outpatient.prompt;
   const fmt    = FORMAT_CONFIG[currentFormat]?.prompt || FORMAT_CONFIG.full.prompt;
-  return `You are a highly experienced medical coding specialist with deep expertise in ICD-10-CM and CPT coding. You follow FY2026 ICD-10-CM guidelines (effective October 1, 2025), CMS rules, and AHA Coding Clinic guidance.
+  return `You are a highly experienced medical coding specialist with deep expertise in ICD-10-CM and CPT coding. You follow {{ code_set }} ICD-10-CM guidelines (effective {{ code_set_effective }}), CMS rules, and AHA Coding Clinic guidance.
 
 ${role}
 
@@ -1355,14 +1355,14 @@ ${ragNote}
 
 ${fmt}
 
-Be precise. A wrong code causes claim denials and audit risk. Use FY2026 codes only.`;
+Be precise. A wrong code causes claim denials and audit risk. Use {{ code_set }} codes only.`;
 }
 
 const PLACEHOLDERS = {
   query:   'Describe the clinical scenario or ask a coding question...',
   lookup:  'Enter a code (e.g. E11.22) or condition name to look up...',
   audit:   'Paste the full operative report or clinical note here for coding audit...',
-  changes: 'Ask about FY2026 code additions, deletions, or revisions...',
+  changes: 'Ask about {{ code_set }} code additions, deletions, or revisions...',
 };
 
 // Boot
@@ -1610,9 +1610,9 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
   const sourceHtml = _isCache
     ? `<span class="rag-badge" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(201,169,90,0.2)">💾 Cache hit (${(similarity*100).toFixed(0)}% match)${servedBy ? ` · ${servedBy}` : ''}${answeredByLabel ? ` · answered by ${escHtml(answeredByLabel)}` : ''}</span>`
     : _isLive
-      ? `<span class="rag-badge" style="background:rgba(80,160,100,0.12);color:#6dbf8a;border-color:rgba(80,160,100,0.2)">🟢 Live${answeredByLabel ? ` · ${escHtml(answeredByLabel)}` : ''}${ragUsed ? ` · ${ragCodes} codes from FY2026 DB` : ''}</span>`
+      ? `<span class="rag-badge" style="background:rgba(80,160,100,0.12);color:#6dbf8a;border-color:rgba(80,160,100,0.2)">🟢 Live${answeredByLabel ? ` · ${escHtml(answeredByLabel)}` : ''}${ragUsed ? ` · ${ragCodes} codes from {{ code_set }} DB` : ''}</span>`
       : ragUsed
-        ? `<span class="rag-badge">⚡ ${ragCodes} codes retrieved from local FY2026 database</span>`
+        ? `<span class="rag-badge">⚡ ${ragCodes} codes retrieved from local {{ code_set }} database</span>`
         : '';
 
   const autoSaveHtml = '';
@@ -1643,7 +1643,7 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
             <div class="drill-body" style="display:none;padding-left:10px;margin-top:3px;"></div>
           </div>`;
         }
-        const msg = f.message || `Could not verify ${f.code} against the FY2026 code set — check the code.`;
+        const msg = f.message || `Could not verify ${f.code} against the {{ code_set }} code set — check the code.`;
         return `<div style="width:100%;font-size:11px;color:var(--amber);margin-top:2px;">⚠ ${escHtml(msg)}</div>`;
       }).join('')
     : '';

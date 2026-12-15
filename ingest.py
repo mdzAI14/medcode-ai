@@ -2,10 +2,19 @@
 """
 ingest.py — Load ICD-10-CM codes into ChromaDB vector store.
 
-Run once (and re-run whenever you get new annual files):
+Run once for each code set (codeset.py names it: its year, its collection and
+its order file):
     python ingest.py
 
-Uses the icd10cm-order-2026.txt file which has:
+It builds the collection codeset.COLLECTION from
+data/code-descriptions/<codeset.ORDER_FILE>, and leaves every other
+collection alone, so the collection of an earlier year stays as it was. It
+refuses an order file whose sha256 or number of codes is not the one
+codeset.py names. A collection that already holds every code is left as it
+is (--force builds it again); one that holds fewer, as after a run that was
+stopped, is built again.
+
+The order file has:
   SEQ  CODE  BILLABLE  SHORT_DESC  LONG_DESC
   e.g.:
   00002 A000    1 Cholera due to Vibrio cholerae 01...
@@ -15,12 +24,15 @@ import os
 import re
 import sys
 import time
+import hashlib
 import chromadb
 from chromadb.utils import embedding_functions
 
+import codeset
+
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
-ORDER_FILE = os.path.join(BASE_DIR, "data", "code-descriptions", "icd10cm-order-2026.txt")
+ORDER_FILE = os.path.join(BASE_DIR, "data", "code-descriptions", codeset.ORDER_FILE)
 CHROMA_DIR = os.path.join(BASE_DIR, "chromadb")
 
 # ── ChromaDB setup ────────────────────────────────────────────────────────────
@@ -35,7 +47,7 @@ BATCH_SIZE = 500   # codes per ChromaDB upsert call
 
 def parse_order_file(path: str) -> list[dict]:
     """
-    Parse icd10cm-order-2026.txt into a list of code dicts.
+    Parse the CDC order file into a list of code dicts.
 
     Format (fixed-width):
       cols  1-5:  sequence number
@@ -96,14 +108,21 @@ def build_document(c: dict) -> str:
 def ingest(force: bool = False):
     if not os.path.exists(ORDER_FILE):
         print(f"\n❌  File not found: {ORDER_FILE}")
-        print("    Make sure you've unzipped icd10cm-Code-Descriptions-2026.zip into data/code-descriptions/")
+        print(f"    Put the CDC order file of {codeset.LABEL} there as {codeset.ORDER_FILE}")
+        print("    (it is in the CDC's code descriptions ZIP of that year).")
+        sys.exit(1)
+    with open(ORDER_FILE, "rb") as f:
+        got = hashlib.sha256(f.read()).hexdigest()
+    if got != codeset.ORDER_FILE_SHA256:
+        print(f"\n❌  {ORDER_FILE} is not the order file of {codeset.LABEL}")
+        print(f"    (sha256 {got}, expected {codeset.ORDER_FILE_SHA256}). Nothing was changed.")
         sys.exit(1)
 
     print(f"\n{'='*60}")
-    print("  MedCode AI — ICD-10-CM Ingestion")
+    print(f"  MedCode AI — {codeset.LABEL} ingestion")
     print(f"{'='*60}")
     print(f"  Source : {ORDER_FILE}")
-    print(f"  Store  : {CHROMA_DIR}")
+    print(f"  Store  : {CHROMA_DIR}, collection {codeset.COLLECTION}")
     print()
 
     # ── Parse ──────────────────────────────────────────────────────────────
@@ -112,6 +131,9 @@ def ingest(force: bool = False):
     billable = [c for c in codes if c["billable"]]
     print(f"  Billable codes : {len(billable):,}")
     print(f"  Header codes   : {len(codes) - len(billable):,}")
+    if len(codes) != codeset.CODE_COUNT or len(billable) != codeset.BILLABLE_COUNT:
+        print(f"\n❌  Expected {codeset.CODE_COUNT:,} codes, {codeset.BILLABLE_COUNT:,} of them billable. Nothing was changed.")
+        sys.exit(1)
 
     # ── ChromaDB ───────────────────────────────────────────────────────────
     print("\n🗄️   Connecting to ChromaDB...")
@@ -122,21 +144,20 @@ def ingest(force: bool = False):
     existing = client.list_collections()
     existing_names = [c.name for c in existing]
 
-    if "icd10cm_2026" in existing_names:
-        col = client.get_collection("icd10cm_2026", embedding_function=EMBED_FN)
+    if codeset.COLLECTION in existing_names:
+        col = client.get_collection(codeset.COLLECTION, embedding_function=EMBED_FN)
         count = col.count()
-        if count > 0 and not force:
-            print(f"\n✅  Collection 'icd10cm_2026' already exists with {count:,} codes.")
-            print("    Run with --force to re-ingest.\n")
+        if count == codeset.CODE_COUNT and not force:
+            print(f"\n✅  Collection '{codeset.COLLECTION}' already holds all {count:,} codes.")
+            print("    Run with --force to build it again.\n")
             return
-        else:
-            print(f"  Deleting existing collection ({count:,} docs)...")
-            client.delete_collection("icd10cm_2026")
+        print(f"  Deleting the collection '{codeset.COLLECTION}' ({count:,} docs) to build it again...")
+        client.delete_collection(codeset.COLLECTION)
 
     col = client.create_collection(
-        name="icd10cm_2026",
+        name=codeset.COLLECTION,
         embedding_function=EMBED_FN,
-        metadata={"fiscal_year": "2026", "source": "CDC NCHS"},
+        metadata={"fiscal_year": codeset.YEAR, "source": "CDC NCHS"},
     )
 
     # ── Embed & upsert in batches ───────────────────────────────────────────
@@ -172,8 +193,12 @@ def ingest(force: bool = False):
         print(f"\r  [{bar}] {pct:5.1f}%  batch {done}/{batches}  ETA {eta:.0f}s  ", end="", flush=True)
 
     elapsed = time.time() - t0
-    print(f"\n\n✅  Done!  {col.count():,} codes ingested in {elapsed:.1f}s")
-    print(f"    ChromaDB stored at: {CHROMA_DIR}\n")
+    count = col.count()
+    if count != codeset.CODE_COUNT:
+        print(f"\n\n❌  The collection '{codeset.COLLECTION}' holds {count:,} codes, not {codeset.CODE_COUNT:,}.")
+        sys.exit(1)
+    print(f"\n\n✅  Done!  {count:,} codes ingested in {elapsed:.1f}s")
+    print(f"    ChromaDB stored at: {CHROMA_DIR}, collection {codeset.COLLECTION}\n")
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
 from settings_screen import bp as settings_bp
 import app_keys
+import codeset
 import local_only
 import providers
 from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, NotSetUp, reply_text, route as route_model
@@ -24,6 +25,14 @@ app = Flask(__name__)
 local_only.init(app)       # answers only requests addressed to this machine by name
 app.register_blueprint(pipeline_bp)
 app.register_blueprint(settings_bp)
+
+
+@app.context_processor
+def _code_set_for_every_page():
+    # The code set the coding assistant looks codes up in, for the words of
+    # every page (codeset.py names it).
+    return {"code_set": codeset.SHORT, "code_set_effective": codeset.EFFECTIVE,
+            "code_set_count": f"{codeset.CODE_COUNT:,}"}
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
@@ -56,7 +65,7 @@ _embed_fn      = None
 _chroma_client = None
 _icd_col       = None   # ICD-10-CM code lookup
 _cache_col     = None   # scenario cache / semantic similarity
-_icd_index     = None   # structural prefix-child index over icd10cm_2026 (billable-vs-header v2)
+_icd_index     = None   # structural prefix-child index over the code set (billable-vs-header v2)
 
 CACHE_THRESHOLD = 0.88  # cosine similarity — above this we return cached answer
 
@@ -86,10 +95,10 @@ def get_icd_col():
         return None
     try:
         cols = [x.name for x in c.list_collections()]
-        if "icd10cm_2026" not in cols:
+        if codeset.COLLECTION not in cols:
             return None
-        _icd_col = c.get_collection("icd10cm_2026", embedding_function=get_embed_fn())
-        print(f"  ✅  ChromaDB loaded — {_icd_col.count():,} ICD-10-CM codes available for RAG")
+        _icd_col = c.get_collection(codeset.COLLECTION, embedding_function=get_embed_fn())
+        print(f"  ✅  ChromaDB loaded — {_icd_col.count():,} {codeset.LABEL} codes available for RAG")
         return _icd_col
     except Exception as e:
         print(f"  ⚠️  ICD ChromaDB error: {e}")
@@ -98,7 +107,7 @@ def get_icd_col():
 
 def get_icd_index():
     """
-    Structural prefix-child index over icd10cm_2026, built once per process
+    Structural prefix-child index over the code set (codeset.COLLECTION), built once per process
     (billable-vs-header v2 child-suggestion drill-down).
 
     Returns {"children": {code: [child_code, ...] sorted},
@@ -215,7 +224,7 @@ def has_parseable_codeset(text: str) -> bool:
 # ── Deterministic billable-vs-header validation of assigned DX codes ───────
 # Flag-only v1 (no child-code suggestion — that needs a structural
 # prefix-descent primitive that doesn't exist yet). Only DX: line codes are
-# looked up against icd10cm_2026; CPT: line codes are enumerated only to be
+# looked up against the code set (codeset.COLLECTION); CPT: line codes are enumerated only to be
 # skipped — never format-sniffed, the block's own DX:/CPT: line separation
 # is the sole signal (a HCPCS code like V2632 on the CPT: line would
 # collide with the ICD-10-CM V-code external-cause space by format alone).
@@ -239,7 +248,7 @@ def validate_codeset_billability(response_text: str) -> dict:
         cpt = _CPT_LINE_RE.search(block)
 
         # Enumerated only so the CPT/HCPCS line is provably never looked up
-        # against icd10cm_2026 — this list is otherwise unused.
+        # against the code set — this list is otherwise unused.
         _cpt_codes = [c.strip() for c in cpt.group(1).split(",") if c.strip()] if cpt else []
 
         if not dx:
@@ -250,7 +259,7 @@ def validate_codeset_billability(response_text: str) -> dict:
 
         col = get_icd_col()
         if col is None:
-            print("  ⚠️  validate_codeset_billability: icd10cm_2026 collection unavailable — check skipped")
+            print(f"  ⚠️  validate_codeset_billability: {codeset.COLLECTION} collection unavailable — check skipped")
             return {"status": "unavailable", "flags": []}
 
         flags = []
@@ -276,7 +285,7 @@ def validate_codeset_billability(response_text: str) -> dict:
             # flagging it as unverified.
             flags.append({
                 "code": code, "line": "DX", "ruling": "unverified",
-                "message": f"Could not verify {code} against the FY2026 code set — check the code.",
+                "message": f"Could not verify {code} against the {codeset.SHORT} code set — check the code.",
             })
 
         return {"status": "ok", "flags": flags}
@@ -323,12 +332,14 @@ def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
     """
     Search scenario cache for a semantically similar, assertion-matched,
     role-matched past query. Returns (cached_response, similarity, scenario_id,
-    answer_model) or (None, similarity_or_0, None, "").
+    answer_model, code_set) or (None, similarity_or_0, None, "", "").
 
     asked is the model the question is for (an Anthropic model ID, or
     local:NAME). A saved answer of a local model is served only to that same
     local model (providers.may_serve_cached); answer_model is the model that
-    wrote the served answer, "" when it was not recorded.
+    wrote the served answer, "" when it was not recorded; code_set is the code
+    set it was saved under, "" when it was not recorded (codeset.saved_under
+    reads "" as FY2026, the code set of every answer saved before it was).
 
     Per eval/assertion_design.md §3/§4: n_results=5 (was 1), every candidate
     is post-filtered through is_servable() rather than trusting similarity
@@ -341,12 +352,12 @@ def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
     guaranteed forever) or if it returns the "UNPARSEABLE" sentinel,
     is_servable() refuses every candidate (query_sig == UNPARSEABLE is
     checked first, before any other candidate field) and this function
-    falls through to (None, 0, None, "") exactly like a cache miss — it never
+    falls through to (None, 0, None, "", "") exactly like a cache miss — it never
     raises, and the caller (query()) always proceeds to the live path.
     """
     col = get_cache_col()
     if col is None or col.count() == 0:
-        return None, 0, None, ""
+        return None, 0, None, "", ""
     try:
         query_sig = compute_assertion_signature(query)
 
@@ -356,7 +367,7 @@ def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
         )
         ids = results["ids"][0]
         if not ids:
-            return None, 0, None, ""
+            return None, 0, None, "", ""
 
         record = {
             "timestamp":  datetime.now().isoformat(timespec="seconds"),
@@ -392,7 +403,7 @@ def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
 
             if servable and served is None:
                 served = (meta.get("response", ""), similarity, meta.get("db_id"),
-                          meta.get("answer_model") or "")
+                          meta.get("answer_model") or "", meta.get("code_set") or "")
 
         record["served_db_id"]        = served[2] if served else None
         record["fell_through_to_live"] = served is None
@@ -401,10 +412,10 @@ def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
         if served:
             return served
         top_similarity = max(0, 1 - results["distances"][0][0] / 2)
-        return None, top_similarity, None, ""
+        return None, top_similarity, None, "", ""
     except Exception as e:
         print(f"  ⚠️  Cache lookup error: {e}")
-        return None, 0, None, ""
+        return None, 0, None, "", ""
 
 
 def cache_store(query: str, response: str, db_id: int, title: str, role: str,
@@ -424,7 +435,9 @@ def cache_store(query: str, response: str, db_id: int, title: str, role: str,
     answer_model, when the page sent it, is the model that wrote the answer
     (an Anthropic model ID, or local:NAME); it is kept beside the answer so
     that a cache hit can say who wrote it, and so that a local model's answer
-    is served only to that model (see cache_lookup).
+    is served only to that model (see cache_lookup). The code set the answer
+    was given under (codeset.SHORT) is kept with it too, so that an answer
+    saved under another year says so when it is served.
     """
     global _cache_col
     col = get_cache_col()
@@ -478,6 +491,7 @@ def cache_store(query: str, response: str, db_id: int, title: str, role: str,
         "title":          title[:100],
         "role":           role,
         "assertion_sig":  assertion_sig_stored,
+        "code_set":       codeset.SHORT,
     }
     answer_model = providers.clean_answer_model(answer_model)
     if answer_model:
@@ -509,7 +523,7 @@ def retrieve_codes(query: str, n: int = 12) -> str:
         metas   = results["metadatas"][0]
         if not metas:
             return ""
-        lines = ["Relevant ICD-10-CM codes retrieved from FY2026 code set:\n"]
+        lines = [f"Relevant ICD-10-CM codes retrieved from the {codeset.SHORT} code set:\n"]
         for m in metas:
             billable = "✓ billable" if m.get("billable") == "True" else "header only"
             lines.append(f"  {m['code']}  {m['long_desc']}  [{billable}]")
@@ -537,7 +551,7 @@ def live_answer(user_message: str, role: str = "outpatient",
     # ── RAG: retrieve relevant ICD codes ───────────────────────────────
     rag_context = retrieve_codes(user_message)
     rag_note = (
-        "You have access to the FY2026 ICD-10-CM code set via the retrieved codes below. "
+        f"You have access to the {codeset.SHORT} ICD-10-CM code set via the retrieved codes below. "
         "Prioritize these retrieved codes in your answer.\n\n" + rag_context
         if rag_context
         else "Note: The local ICD-10-CM code database is not yet loaded. Answering from training knowledge only."
@@ -610,7 +624,7 @@ Check: diagnosis specificity, laterality, severity, imaging guidance, organism, 
     # through to full, unchanged from before.
     format_prompt = FORMAT_PROMPTS["quick"] if output_fmt == "quick" else FORMAT_PROMPTS["full"]
 
-    system_prompt = f"""You are a highly experienced medical coding specialist with deep expertise in ICD-10-CM and CPT coding. You follow FY2026 ICD-10-CM guidelines, CMS rules, and AHA Coding Clinic guidance.
+    system_prompt = f"""You are a highly experienced medical coding specialist with deep expertise in ICD-10-CM and CPT coding. You follow {codeset.SHORT} ICD-10-CM guidelines, CMS rules, and AHA Coding Clinic guidance.
 
 {role_prompt}
 
@@ -627,7 +641,7 @@ Critical coding rules:
 - If the query contradicts a cached or similar scenario, ignore the prior scenario and code only what is documented.
 - CODE ALL DOCUMENTED DIAGNOSES: if a condition is explicitly listed as a diagnosis in the query, assign it a code. Do not defer or hedge — if necrosis is documented, code it (I96 or site-specific necrosis code). If callus is documented, code it (L84).
 - ASC DEBRIDEMENT CPT RULE: In an ASC setting with fat layer exposed, use 11042 (subcutaneous tissue debridement) NOT 97597. 97597 is active wound care for open wounds in wound care/outpatient settings. 11042 = subcutaneous tissue depth, billed per the surgical depth documented. Use 11045 as add-on if area exceeds 20 sq cm.
-Be precise. Use FY2026 ICD-10-CM codes (effective October 1, 2025) only.
+Be precise. Use {codeset.SHORT} ICD-10-CM codes (effective {codeset.EFFECTIVE}) only.
 
 At the very end of every response, after all prose and tables, output a CODESET block listing ONLY your primary recommended codes - not alternatives, not conditional codes, not category-level codes. Format exactly:
 CODESET:
@@ -747,6 +761,7 @@ def status():
         "rag_ready":    icd is not None,
         "code_count":   icd.count() if icd else 0,
         "cache_count":  cache.count() if cache else 0,
+        "code_set":     codeset.SHORT,
         "key":          bool(app_keys.get("anthropic")),
         "local_models": providers.models(),
     })
@@ -771,7 +786,7 @@ def query():
     asked = providers.choice(model_id) if provider == "local" else model_id
 
     # ── 1. Check semantic cache first ─────────────────────────────────────
-    cached_response, similarity, cached_db_id, answer_model = cache_lookup(user_message, role, asked)
+    cached_response, similarity, cached_db_id, answer_model, saved_code_set = cache_lookup(user_message, role, asked)
     if cached_response:
         print(f"  💾  Cache hit (similarity={similarity:.2f}) — skipping API call")
         if cached_db_id:
@@ -794,6 +809,7 @@ def query():
             "billable_check": _billability["status"],
             "answered_by":    answer_model,
             "answered_by_label": providers.label(answer_model),
+            "note":           codeset.note_for_cached(saved_code_set),
         })
 
     # ── 2. Live answer (RAG + prompt assembly + model call) ───────────────

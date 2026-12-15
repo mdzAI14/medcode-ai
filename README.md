@@ -29,7 +29,7 @@ most avoidable denials are:
 A general-purpose LLM will happily produce a plausible-looking codeset that contains
 exactly these mistakes. MedCode AI uses the model for the parts models are good at —
 reading the scenario, proposing candidates, explaining rationale — and then validates the
-output against the actual FY2026 code set and the CMS NCCI tables before a human signs off.
+output against the current ICD-10-CM code set (FY2027) and the CMS NCCI tables before a human signs off.
 
 ---
 
@@ -46,17 +46,17 @@ Flask (app.py)
     │        assertion signature + role.  Hit ⇒ return cached response.
     │
     └─ 2. live_answer()  (on cache miss)
-             ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2026   (RAG, top-12)
+             ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2027   (RAG, top-12)
              ├─ assemble prompt   (role prompt + format prompt + retrieved codes)
              ├─ Anthropic API  ──►  Claude (Sonnet, Opus or Fable)
              │    or a local model server (OpenAI-compatible)  ──►  a model ticked in Settings
-             └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2026
+             └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2027
                       flags header / unverified DX codes (advisory)
 
 Deterministic checks available to the UI, independent of the model:
     /api/children/<code>   structural drill-down     ──► in-memory prefix-child index
     /api/ncci/check        PTP bundling + MUE limits  ──► SQLite: ncci.db
-    /api/code/<code>       single-code lookup         ──► ChromaDB: icd10cm_2026
+    /api/code/<code>       single-code lookup         ──► ChromaDB: icd10cm_2027
 
 Persistence:
     SQLite: scenarios.db   saved cases / scenario library (source-tagged)
@@ -67,8 +67,8 @@ Persistence:
 - **Flask** (`app.py`, ~1,180 lines) serving a single-page UI (`templates/index.html`,
   ~3,090 lines). Runs on port 5000 under a long-lived systemd service.
 - **ChromaDB** (persistent, local) with two production collections:
-  - `icd10cm_2026` — the full FY2026 ICD-10-CM code set (**98,186** codes, of which
-    **74,719** are billable; verified against the collection). Embedded with
+  - `icd10cm_2027` — the full ICD-10-CM FY2027 code set (October 1, 2026 release;
+    **98,403** codes, of which **74,879** are billable; `ingest.py` checks both counts). Embedded with
     `sentence-transformers` `all-MiniLM-L6-v2`. Used for RAG retrieval, single-code
     lookup, and billability validation.
   - `scenario_cache` — embedded past queries + their responses, for the semantic cache.
@@ -108,7 +108,7 @@ Persistence:
 4. Claude returns a structured response ending in a machine-parseable `CODESET:` block
    (`DX:` / `CPT:` lines).
 5. `validate_codeset_billability()` parses that block and looks each `DX:` code up in
-   `icd10cm_2026`, attaching advisory flags (see below). The response, flags, and cache
+   `icd10cm_2027`, attaching advisory flags (see below). The response, flags, and cache
    metadata go back to the UI.
 
 ---
@@ -136,15 +136,17 @@ dotless `S7221`, shown as `S72.21` — a two-character jump. A naive "minus one 
 dead-ends at the non-existent `S7221X` rung and reports zero children.
 
 The actual rule: **a code's parent is the longest proper prefix that is itself a stored
-code.** This was not a theoretical concern — **11,125** codes in the FY2026 set have exactly
+code.** This was not a theoretical concern — **11,153** codes in the FY2027 set have exactly
 this length-ladder gap, and in **100%** of those cases the missing intermediate rung ends in
-`X` (measured directly against the `icd10cm_2026` collection). A "+1 char" implementation
-would have silently dropped all 11,125 from the tree.
+`X` (measured on the FY2027 order file the `icd10cm_2027` collection is built from; first
+measured as 11,125 against the FY2026 collection). A "+1 char" implementation would have
+silently dropped all 11,153 from the tree.
 
 ### The billable ⟺ terminal-leaf invariant, and what the UI builds on it
 
-In this code set, two properties turn out to be equivalent across **all 98,186 codes, with
-zero exceptions** (measured directly against the `icd10cm_2026` collection): a code is
+In this code set, two properties turn out to be equivalent across **all 98,403 codes, with
+zero exceptions** (measured on the FY2027 order file; first measured against all 98,186
+codes of the FY2026 collection, with the same result): a code is
 **billable if and only if it is a terminal leaf** (has no children), and a code is a
 **header if and only if it has at least one child**.
 
@@ -159,7 +161,7 @@ behaves correctly whether the branching axis is 5th-character laterality (`M16.1
 ### Billability validation is advisory — it never changes a code
 
 `validate_codeset_billability()` can rule a `DX:` code `header` (found, not billable),
-`unverified` (not found in the FY2026 set at all), or pass it silently. When it flags
+`unverified` (not found in the FY2027 set at all), or pass it silently. When it flags
 something, the UI drops the confidence pill to "review recommended" and surfaces the
 reason — **but it never rewrites, substitutes, or suppresses the model's code.** The coder
 decides. An assistant that silently "corrects" a code is worse than useless in a billing
@@ -168,7 +170,8 @@ job is to make the header visible, not to guess the right leaf.
 
 (One deliberate non-feature that lives in the commit history: an `rstrip('X')` "retry" that
 would collapse an unmatched code onto an ancestor by stripping trailing `X`s. It was
-removed and stays removed — **0** of the 74,719 billable codes end in a literal trailing
+removed and stays removed — **0** of the 74,879 billable codes of FY2027 (and of the 74,719
+of FY2026) end in a literal trailing
 `X`, so the retry could only ever map a malformed code onto a header, mislabeling likely
 garbage as a plausible category instead of flagging it `unverified`.)
 
@@ -180,7 +183,7 @@ descriptions out of the **model's own `## Quick Reference` table** in each respo
 (`parseQuickReferenceDescs()`), and uses those for display and for the code chips. This
 keeps the repo clear of licensed descriptor text while still showing the coder a readable
 description — the model already had to state it to do the work. (The same constraint is why
-`icd10cm_2026` is ICD-only: ICD-10-CM is public-domain CDC data; CPT is not.)
+`icd10cm_2027` is ICD-only: ICD-10-CM is public-domain CDC data; CPT is not.)
 
 ---
 
@@ -189,10 +192,12 @@ description — the model already had to state it to do the work. (The same cons
 This project's credibility depends on being honest about that line.
 
 **Verified (measured on disk):**
-- The structural facts above — 98,186 codes, 74,719 billable, 11,125 X-placeholder
+- The structural facts above — 98,403 codes, 74,879 billable, 11,153 X-placeholder
   length-ladder gaps (100% ending in `X`), and the billable⟺leaf invariant holding with
-  zero exceptions — were measured directly against the `icd10cm_2026` collection in an
-  isolated read-only process.
+  zero exceptions — were measured on the FY2027 order file the `icd10cm_2027` collection is
+  built from. They were first measured directly against the FY2026 collection
+  (`icd10cm_2026`: 98,186 codes, 74,719 billable, 11,125 gaps) in an isolated read-only
+  process.
 - The NCCI tables are populated: 2,633,389 PTP rows / 1,728,585 active, 15,162 MUE rows.
 - The drill-down UI (mixed row-list, picker collapse on both the laterality and encounter
   axes, the longest-prefix parent rule across an X-placeholder gap, and the advisory-flag
@@ -205,7 +210,7 @@ This project's credibility depends on being honest about that line.
   reduction or a code-assignment accuracy number, because none has been measured on a real
   claim sample. The value proposition is the deterministic checks catching a known class of
   error, not a headline accuracy figure.
-- The billability flags are only as current as the ingested FY2026 code set, and the NCCI
+- The billability flags are only as current as the ingested FY2027 code set, and the NCCI
   findings are the Medicare/Medicaid standard — commercial payers usually but do not
   universally adopt NCCI edits, and some MUE values are unpublished. Findings should be read
   as "likely per NCCI," not a guarantee for every payer.
@@ -273,9 +278,8 @@ titles) and read everything else from that repository's files.
 
 Two things to know:
 
-- The run it shows is on ICD-10-CM FY2027 (October 1, 2026 release). The
-  coding assistant on the main page looks codes up in ICD-10-CM FY2026. Each
-  page names its own.
+- The run it shows is on ICD-10-CM FY2027 (October 1, 2026 release), the
+  code set the coding assistant on the main page looks codes up in too.
 - It needs a checkout of medcode-eval (v0.3.0 or later) on the same machine.
   Set `MEDCODE_EVAL_DIR` to that folder, for example in `.env`. Without it the
   page says what is missing and the rest of the app works as before.
@@ -330,9 +334,8 @@ an answer, **Pipeline** opens a small box that sends the text that answer
 replied to through the pipeline, after the same tick, at the effort set on
 the Settings page (`high` to begin with) and under the same limits. The box then shows the final codes with their
 passages, any provider queries and a link to the run's full page. Nothing
-runs by itself: every run is one tick and one click. The two can differ, and
-not only in what they find: the assistant looks codes up in ICD-10-CM FY2026
-and the pipeline in FY2027.
+runs by itself: every run is one tick and one click. The two can differ in
+what they find; both work in ICD-10-CM FY2027.
 
 The open case stays when you leave the main page for the Pipeline page or
 the Settings page and come back, or reload it: the conversation, its codes
@@ -433,16 +436,19 @@ without it the page says so. API use is billed by Anthropic, apart from any Clau
 below), `logs/`). On a fresh checkout they must
 be built or copied over before the app is useful:
 
-- `ingest.py` builds the `icd10cm_2026` ChromaDB collection from the CDC FY2026 order file
-  (`data/code-descriptions/icd10cm-order-2026.txt`, unzipped from the CDC distribution).
+- `ingest.py` builds the `icd10cm_2027` ChromaDB collection from the CDC FY2027 order file
+  (`data/code-descriptions/icd10cm-order-2027.txt`, from the CDC's code descriptions ZIP of
+  that year). It refuses a file whose sha256 or number of codes is not the one `codeset.py`
+  names, and it leaves the collection of any other year alone. See *The code set* below.
 - `ingest_ncci.py` builds `ncci.db` from the CMS NCCI PTP and MUE source files.
 - `scenario_cache` is populated as cases are saved through the running app (see
   `cache_warmup.py` for seeding).
 - `data/pseudo_negation_lexicon.txt` (832 phrases, mined from the FY2026 ICD-10-CM long
   descriptions) is tracked, unlike the rest of `data/` — it backs the semantic cache's
-  negation guard, and the test suite depends on it. `eval/mine_pseudo_negation.py`
-  regenerates it from the `icd10cm_2026` ChromaDB collection, so `ingest.py` must have run
-  first. If the file is absent, this does **not** crash the app and does not affect coding
+  negation guard, and the test suite depends on it. It holds phrases, not codes, and was
+  not mined again for FY2027. `eval/mine_pseudo_negation.py` regenerates it from the
+  FY2026 collection `icd10cm_2026`, so that collection must be there.
+  If the file is absent, this does **not** crash the app and does not affect coding
   correctness: `negation.py` guards the read with `os.path.exists()`, so a missing file
   loads as an empty phrase set. The consequence is silent over-conservatism in the cache
   only — with no lexicon, every scenario containing a `non-` compound word (e.g.
@@ -465,6 +471,19 @@ cannot read its answers either. To use it from another device you have to say so
 `MEDCODE_HOST=0.0.0.0` (every network interface) and `MEDCODE_ALLOWED_HOSTS` with the
 names or addresses the other device uses; then anyone who can reach that address can use
 the app and your key. `MEDCODE_PORT` changes the port (5000).
+
+**The code set.** The coding assistant looks codes up in ICD-10-CM FY2027 (October 1, 2026
+release), the code set medcode-eval's pipeline uses, so the main page and the Pipeline page
+give codes of the same year. `codeset.py` names it in one place: its year, the collection
+`icd10cm_2027`, the order file and its sha256, the number of codes, and the words the pages
+use. The app moved from FY2026 to FY2027 in December 2026; the FY2026 collection
+`icd10cm_2026` was left in the store beside the new one, unused by the app. An answer the
+semantic cache saved before the move is still served, with a note that it was saved under
+FY2026, and its codes are checked against FY2027 like every answer (`cache_warmup.py` records
+no code set, so an answer it seeds is shown as saved under FY2026 too). The scripts that made
+the app's past evaluations (`eval/`, `generate_scenarios*.py`) are kept as they ran, on
+FY2026. The NCCI and medical-necessity tables are CMS's own and follow their own schedule,
+not the code set's year.
 
 In deployment it runs as a long-lived systemd service on the same port. Note that Flask's
 debug auto-reloader picks up source edits without a manual restart — but
@@ -492,7 +511,8 @@ settings_screen.py     The Settings page (/settings), and the values it gives ev
 templates/settings.html  The Settings page
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
-ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)
+codeset.py             The ICD-10-CM code set: its year, collection, order file and words
+ingest.py              Build the code set's ChromaDB collection (CDC source)
 ingest_ncci.py         Build ncci.db (CMS NCCI source)
 cache_warmup.py        Seed the scenario cache
 generate_scenarios*.py Scenario generation for warmup/eval

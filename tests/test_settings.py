@@ -60,6 +60,7 @@ def env(tmp_path, monkeypatch):
     e.root = base.build_eval(tmp_path / "eval")
     monkeypatch.setenv(st.FILE_ENV, str(e.file))
     monkeypatch.setenv("MEDCODE_KEYS_FILE", str(tmp_path / "keys.json"))
+    monkeypatch.setenv("MEDCODE_PROVIDERS_FILE", str(tmp_path / "providers.json"))
     monkeypatch.setenv(pr.RUNS_DIR_ENV, str(e.runs))
     monkeypatch.setenv(ps.ENV_VAR, e.root)
     monkeypatch.delenv(pr.NOTE_USD_ENV, raising=False)
@@ -112,14 +113,14 @@ def test_without_a_file_every_value_is_the_app_as_it_was(env):
 def test_the_choices_are_those_of_the_main_page_and_the_pipeline():
     assert st.choices() == {"format": ("full", "quick", "checklist", "denial"),
                             "role": ("outpatient", "inpatient", "auditor"),
-                            "model": ("sonnet", "opus", "fable"), "effort": ("high", "medium")}
+                            "model": ("sonnet", "opus", "fable"), "effort": ("high", "medium")}   # no local model ticked
     page = index_text()
     for v in st.FORMATS:
         assert 'id="fmt-%s"' % v in page and "\n  %s: {" % v in page
     for v in st.ROLES:
         assert 'id="role-%s"' % v in page and "\n  %s: {" % v in page
     for v in st.choices()["model"]:
-        assert 'id="btn-%s"' % v in page
+        assert '<option value="%s"' % v in page
 
 
 def test_the_file_is_beside_the_app_unless_named_and_git_ignores_it(monkeypatch):
@@ -282,7 +283,14 @@ def test_app_py_registers_the_settings_page():
     assert text.count("from settings_screen import bp as settings_bp\n") == 1
     assert text.count("app.register_blueprint(settings_bp)\n") == 1
     assert text.index("app = Flask(__name__)") < text.index("app.register_blueprint(settings_bp)")
-    assert [r.rule for r in full_app().url_map.iter_rules() if r.endpoint.startswith("settings_screen.")] == ["/settings", "/settings", "/settings/key"]
+    rules = sorted((r.rule, r.endpoint, sorted(r.methods - {"HEAD", "OPTIONS"}))
+                   for r in full_app().url_map.iter_rules() if r.endpoint.startswith("settings_screen."))
+    assert rules == [("/settings", "settings_screen.settings_page", ["GET"]),
+                     ("/settings", "settings_screen.settings_save", ["POST"]),
+                     ("/settings/key", "settings_screen.settings_back", ["GET"]),
+                     ("/settings/key", "settings_screen.settings_key", ["POST"]),
+                     ("/settings/local", "settings_screen.settings_back", ["GET"]),
+                     ("/settings/local", "settings_screen.settings_local", ["POST"])]
 
 
 # ── the main page: the values it opens on, and the open case kept ────────────
@@ -293,7 +301,7 @@ def test_the_main_page_takes_the_saved_values_when_no_case_is_kept():
     assert page.count("document.addEventListener('DOMContentLoaded', () => { if (!restoreCase()) openOn(START); });") == 1
     opening = js_function(page, "openOn")
     assert "Object.prototype.hasOwnProperty.call(o, k)" in opening and "flashBtn" not in opening
-    assert "['sonnet', 'opus', 'fable'].includes(v.model)" in opening
+    assert "if (typeof v.model === 'string') setModel(v.model);" in opening
 
 
 def test_every_message_has_its_own_id():

@@ -15,7 +15,8 @@ from pipeline_screen import bp as pipeline_bp
 from settings_screen import bp as settings_bp
 import app_keys
 import local_only
-from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text
+import providers
+from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, NotSetUp, reply_text, route as route_model
 
 load_dotenv()
 
@@ -318,11 +319,16 @@ def _log_near_miss(record: dict):
         print(f"  ⚠️  Near-miss log write failed: {e}")
 
 
-def cache_lookup(query: str, role: str = "outpatient"):
+def cache_lookup(query: str, role: str = "outpatient", asked: str = None):
     """
     Search scenario cache for a semantically similar, assertion-matched,
-    role-matched past query. Returns (cached_response, similarity, scenario_id)
-    or (None, similarity_or_0, None).
+    role-matched past query. Returns (cached_response, similarity, scenario_id,
+    answer_model) or (None, similarity_or_0, None, "").
+
+    asked is the model the question is for (an Anthropic model ID, or
+    local:NAME). A saved answer of a local model is served only to that same
+    local model (providers.may_serve_cached); answer_model is the model that
+    wrote the served answer, "" when it was not recorded.
 
     Per eval/assertion_design.md §3/§4: n_results=5 (was 1), every candidate
     is post-filtered through is_servable() rather than trusting similarity
@@ -335,12 +341,12 @@ def cache_lookup(query: str, role: str = "outpatient"):
     guaranteed forever) or if it returns the "UNPARSEABLE" sentinel,
     is_servable() refuses every candidate (query_sig == UNPARSEABLE is
     checked first, before any other candidate field) and this function
-    falls through to (None, 0, None) exactly like a cache miss — it never
+    falls through to (None, 0, None, "") exactly like a cache miss — it never
     raises, and the caller (query()) always proceeds to the live path.
     """
     col = get_cache_col()
     if col is None or col.count() == 0:
-        return None, 0, None
+        return None, 0, None, ""
     try:
         query_sig = compute_assertion_signature(query)
 
@@ -350,7 +356,7 @@ def cache_lookup(query: str, role: str = "outpatient"):
         )
         ids = results["ids"][0]
         if not ids:
-            return None, 0, None
+            return None, 0, None, ""
 
         record = {
             "timestamp":  datetime.now().isoformat(timespec="seconds"),
@@ -372,6 +378,8 @@ def cache_lookup(query: str, role: str = "outpatient"):
                 "assertion_sig": meta.get("assertion_sig"),
             }
             servable, reason = is_servable(candidate, query_sig, role, threshold=CACHE_THRESHOLD)
+            if servable and not providers.may_serve_cached(meta.get("answer_model"), asked):
+                servable, reason = False, "local_answer_other_model"
 
             record["candidates"].append({
                 "db_id":          meta.get("db_id"),
@@ -383,7 +391,8 @@ def cache_lookup(query: str, role: str = "outpatient"):
             })
 
             if servable and served is None:
-                served = (meta.get("response", ""), similarity, meta.get("db_id"))
+                served = (meta.get("response", ""), similarity, meta.get("db_id"),
+                          meta.get("answer_model") or "")
 
         record["served_db_id"]        = served[2] if served else None
         record["fell_through_to_live"] = served is None
@@ -392,13 +401,14 @@ def cache_lookup(query: str, role: str = "outpatient"):
         if served:
             return served
         top_similarity = max(0, 1 - results["distances"][0][0] / 2)
-        return None, top_similarity, None
+        return None, top_similarity, None, ""
     except Exception as e:
         print(f"  ⚠️  Cache lookup error: {e}")
-        return None, 0, None
+        return None, 0, None, ""
 
 
-def cache_store(query: str, response: str, db_id: int, title: str, role: str) -> bool:
+def cache_store(query: str, response: str, db_id: int, title: str, role: str,
+                answer_model: str = "") -> bool:
     """
     Add a query+response to the semantic cache. No restart needed — live update.
     Returns True if the response was actually written to the cache, False if it
@@ -410,6 +420,11 @@ def cache_store(query: str, response: str, db_id: int, title: str, role: str) ->
     (over the query text) and role alongside the existing fields. role has no
     default here — callers must pass "UNKNOWN" explicitly if they don't have a
     real one yet (§6/§7: never silently guess a role).
+
+    answer_model, when the page sent it, is the model that wrote the answer
+    (an Anthropic model ID, or local:NAME); it is kept beside the answer so
+    that a cache hit can say who wrote it, and so that a local model's answer
+    is served only to that model (see cache_lookup).
     """
     global _cache_col
     col = get_cache_col()
@@ -457,18 +472,22 @@ def cache_store(query: str, response: str, db_id: int, title: str, role: str) ->
         UNPARSEABLE if assertion_sig == UNPARSEABLE else json.dumps(sorted(assertion_sig))
     )
 
+    metadata = {
+        "response":       response,  # no truncation — was silently dropping the trailing CODESET: block
+        "db_id":          str(db_id),
+        "title":          title[:100],
+        "role":           role,
+        "assertion_sig":  assertion_sig_stored,
+    }
+    answer_model = providers.clean_answer_model(answer_model)
+    if answer_model:
+        metadata["answer_model"] = answer_model
     try:
         doc_id = f"sc_{db_id}"
         col.upsert(
             ids=[doc_id],
             documents=[query],
-            metadatas=[{
-                "response":       response,  # no truncation — was silently dropping the trailing CODESET: block
-                "db_id":          str(db_id),
-                "title":          title[:100],
-                "role":           role,
-                "assertion_sig":  assertion_sig_stored,
-            }]
+            metadatas=[metadata]
         )
         # Keep _cache_col reference live — ChromaDB PersistentClient
         # writes through immediately so the same object sees the new entry.
@@ -500,11 +519,13 @@ def retrieve_codes(query: str, n: int = 12) -> str:
         return ""
 
 
-# ── Live answer path (RAG + prompt assembly + Anthropic call) ─────────────────
+# ── Live answer path (RAG + prompt assembly + a model call) ───────────────────
 # Extracted from /api/query so it can be called independently of the cache.
 # Does NOT call cache_lookup() or cache_store() — caller owns caching on
-# either side of this call. Raises anthropic.APIError on failure; callers
-# are responsible for converting that into an HTTP response.
+# either side of this call. The model is Anthropic's or a local server's
+# (model_select.route, providers.py); the prompt is the same for both.
+# Raises anthropic.APIError, providers.Failed or model_select.NotSetUp on
+# failure; callers are responsible for converting that into an HTTP response.
 def live_answer(user_message: str, role: str = "outpatient",
                  model_choice: str = DEFAULT_MODEL, focus_opts=None, history=None,
                  output_fmt: str = "full") -> dict:
@@ -522,7 +543,7 @@ def live_answer(user_message: str, role: str = "outpatient",
         else "Note: The local ICD-10-CM code database is not yet loaded. Answering from training knowledge only."
     )
 
-    model_id, max_tokens = pick_model(model_choice)
+    provider, model_id, max_tokens = route_model(model_choice, providers.models())
     focus_str = ", ".join(focus_opts) if focus_opts else "ICD-10-CM diagnosis codes, CPT procedure codes"
 
     ROLE_PROMPTS = {
@@ -621,25 +642,34 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
     ]
     messages = clean_history + [{"role": "user", "content": user_message}]
 
-    client = anthropic_client()
-    api_response = client.messages.create(
-        model=model_id,
-        max_tokens=max_tokens,
-        output_config={"effort": EFFORT},
-        system=system_prompt,
-        messages=messages,
-    )
-    reply = reply_text(api_response)
+    if provider == "local":
+        local = providers.ask(model_id, system_prompt, messages)
+        reply, stop_reason, note = local["text"], local["stop_reason"], local["note"]
+        answered_by = providers.choice(model_id)
+    else:
+        client = anthropic_client()
+        api_response = client.messages.create(
+            model=model_id,
+            max_tokens=max_tokens,
+            output_config={"effort": EFFORT},
+            system=system_prompt,
+            messages=messages,
+        )
+        reply, stop_reason, note = reply_text(api_response), api_response.stop_reason, ""
+        answered_by = model_id
 
     return {
         "response":    reply,
-        "model":       model_id,
+        "model":       answered_by,
         "rag_used":    bool(rag_context),
         "rag_codes":   len(rag_context.splitlines()) - 1 if rag_context else 0,
         "from_cache":  False,
         "source":      "live",
         "served_by":   None,
-        "stop_reason": api_response.stop_reason,
+        "stop_reason": stop_reason,
+        "answered_by": answered_by,
+        "answered_by_label": providers.label(answered_by),
+        "note":        note,
     }
 
 
@@ -718,6 +748,7 @@ def status():
         "code_count":   icd.count() if icd else 0,
         "cache_count":  cache.count() if cache else 0,
         "key":          bool(app_keys.get("anthropic")),
+        "local_models": providers.models(),
     })
 
 
@@ -733,9 +764,14 @@ def query():
 
     if not user_message:
         return jsonify({"error": "No message provided"}), 400
+    try:
+        provider, model_id, _ = route_model(model_choice, providers.models())
+    except NotSetUp as e:
+        return jsonify({"error": str(e)}), 400
+    asked = providers.choice(model_id) if provider == "local" else model_id
 
     # ── 1. Check semantic cache first ─────────────────────────────────────
-    cached_response, similarity, cached_db_id = cache_lookup(user_message, role)
+    cached_response, similarity, cached_db_id, answer_model = cache_lookup(user_message, role, asked)
     if cached_response:
         print(f"  💾  Cache hit (similarity={similarity:.2f}) — skipping API call")
         if cached_db_id:
@@ -756,15 +792,19 @@ def query():
             "truncated":      False,
             "code_flags":     _billability["flags"],
             "billable_check": _billability["status"],
+            "answered_by":    answer_model,
+            "answered_by_label": providers.label(answer_model),
         })
 
-    # ── 2. Live answer (RAG + prompt assembly + Anthropic call) ───────────
-    if not app_keys.get("anthropic"):
+    # ── 2. Live answer (RAG + prompt assembly + model call) ───────────────
+    if provider == "anthropic" and not app_keys.get("anthropic"):
         return jsonify({"error": NO_KEY}), 400
     try:
         result = live_answer(user_message, role, model_choice, focus_opts, history, output_fmt)
     except anthropic.APIError as e:
         return jsonify({"error": str(e)}), 500
+    except (providers.Failed, NotSetUp) as e:
+        return jsonify({"error": str(e)}), 502
 
     result["codeset_parsed"] = has_parseable_codeset(result["response"])
     result["truncated"] = result.get("stop_reason") == "max_tokens"
@@ -851,9 +891,10 @@ def save_scenario():
     response   = data.get("response", "")
     tags       = data.get("tags", [])
     role       = data.get("role", "UNKNOWN")  # don't guess (§6) — frontend may not send it yet
+    answer_model = providers.clean_answer_model(data.get("answer_model", ""))
     new_id = db_save_scenario(title, query_text, response, tags)
     if query_text and response:
-        cached_ok = cache_store(query_text, response, new_id, title, role)
+        cached_ok = cache_store(query_text, response, new_id, title, role, answer_model)
         if not cached_ok:
             print(f"  ⚠️  Scenario #{new_id} saved to SQLite but NOT cached — see reason above")
     return jsonify({"status": "saved", "id": new_id})
@@ -1180,8 +1221,12 @@ def save_case():
     con.commit()
     con.close()
 
-    last_assistant = next((m["content"] for m in reversed(conversation) if m.get("role") == "assistant"), "")
-    cached_ok = cache_store(first_user, last_assistant, new_id, title, role)
+    last = next((m for m in reversed(conversation) if isinstance(m, dict) and m.get("role") == "assistant"), {})
+    last_assistant = last.get("content", "")
+    # The model that wrote that answer, as the page kept it in the conversation
+    # (answered_by); kept beside the answer in the cache (see cache_store).
+    cached_ok = cache_store(first_user, last_assistant, new_id, title, role,
+                            providers.clean_answer_model(last.get("answered_by", "")))
     if not cached_ok:
         print(f"  ⚠️  Case #{new_id} saved to SQLite but NOT cached — see reason above")
     print(f"  ✅  Case #{new_id} saved — '{title}' ({len(final_codes)} final codes)")

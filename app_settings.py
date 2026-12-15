@@ -3,7 +3,9 @@
 What this module keeps (in SETTINGS_FILE):
 
 - format, role, model: what the coding assistant on the main page opens on,
-  and what it goes back to with New Case;
+  and what it goes back to with New Case (the model may be one of the three
+  Anthropic models or a local model ticked on the Settings page, see
+  providers.py; a local model that is no longer ticked gives the default);
 - effort: the effort that the Pipeline page's box for a note starts on, and
   the effort that the box under an answer sends.
 
@@ -17,8 +19,8 @@ file, every value is its default (the app as it was before this module).
 A file that cannot be read also gives the defaults, and the Settings page
 says so; the app itself is never stopped by it.
 
-No network, no model call, nothing but the standard library and two of this
-app's own modules (for the values that may be chosen).
+No network, no model call, nothing but the standard library and three of
+this app's own modules (for the values that may be chosen).
 """
 
 import json
@@ -42,7 +44,9 @@ def choices():
     """{key: the values that may be chosen}, in the order the page shows them."""
     import model_select
     import pipeline_run
-    return {"format": FORMATS, "role": ROLES, "model": tuple(model_select.MODELS),
+    import providers
+    models = tuple(model_select.MODELS) + tuple(providers.choice(m) for m in providers.models())
+    return {"format": FORMATS, "role": ROLES, "model": models,
             "effort": tuple(pipeline_run.EFFORTS)}
 
 

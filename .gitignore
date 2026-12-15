@@ -27,6 +27,9 @@ settings.json.new
 # The API keys saved on the Settings page: secret, never for the repository
 keys.json
 keys.json.new
+# The local model server saved on the Settings page: local, never for the repository
+providers.json
+providers.json.new
 
 # Env / secrets
 .env

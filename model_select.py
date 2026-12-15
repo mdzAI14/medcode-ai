@@ -1,8 +1,11 @@
 """Which model answers a question, and how its reply is read.
 
-The coding assistant's top bar has one button per model. This module holds
-what each button stands for (the model ID sent to the Anthropic API and the
-output limit of one answer) and reads the answer text out of a reply.
+The coding assistant's top bar has one model picker. Its three Anthropic
+entries are the three names of MODELS; this module holds what each stands
+for (the model ID sent to the Anthropic API and the output limit of one
+answer) and reads the answer text out of a reply. The picker's other
+entries are the local models ticked on the Settings page (providers.py);
+route() says which provider a value of the picker goes to.
 
 Each button stands for the current model of its family, and every question
 is asked at the same effort level, "high". Two things follow, and both are
@@ -53,6 +56,33 @@ def pick(choice):
     if model is None:
         model = MODELS[DEFAULT]
     return model["id"], model["max_tokens"]
+
+
+# A local model's value in the picker: this prefix and the model's name.
+LOCAL_PREFIX = "local:"
+
+
+class NotSetUp(Exception):
+    """The page asked for a local model that is not ticked on the Settings page."""
+
+
+def route(choice, local_models):
+    """Where a question goes.
+
+    ("local", name, None) for "local:NAME" when NAME is one of the ticked
+    local_models; ("anthropic", model ID, output limit) for anything else,
+    exactly as pick() gives it. A local model that is not ticked raises
+    NotSetUp: a question meant for a free local model never goes to a paid
+    one instead.
+    """
+    if isinstance(choice, str) and choice.startswith(LOCAL_PREFIX):
+        name = choice[len(LOCAL_PREFIX):]
+        if name and name in local_models:
+            return "local", name, None
+        raise NotSetUp("The local model %s is not set up. Tick it on the Settings page, "
+                       "or choose another model." % (name or "(no name)"))
+    model_id, max_tokens = pick(choice)
+    return "anthropic", model_id, max_tokens
 
 
 def _field(block, name):

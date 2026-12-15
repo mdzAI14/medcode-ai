@@ -101,17 +101,14 @@
     justify-content: center; color: #fff; font-size: 14px;
   }
   .logo-sub { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 2px; }
-  .topbar-center { display: flex; gap: 5px; }
-  .model-btn {
-    font-size: 12px; padding: 5px 14px; border-radius: 20px;
-    border: 1px solid var(--border2); cursor: pointer;
-    background: var(--surface); color: var(--text2);
-    transition: all .15s; font-weight: 500;
+  .topbar-center { display: flex; gap: 8px; align-items: center; }
+  .model-pick {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--purple); cursor: pointer;
+    background: var(--purple-bg); color: var(--purple); font-weight: 500;
   }
-  .model-btn:hover { background: var(--surface2); color: var(--text); }
-  .model-btn.active-sonnet { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
-  .model-btn.active-opus   { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
-  .model-btn.active-fable  { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .model-pick option, .model-pick optgroup { background: var(--surface); color: var(--text); }
+  .model-dest { font-size: 11px; color: var(--text3); }
   .topbar-right { display: flex; gap: 6px; }
   .tbtn {
     font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);
@@ -849,15 +846,19 @@
     <span class="logo-sub">ICD-10-CM &amp; CPT · FY2026</span>
   </div>
   <div class="topbar-center">
-    <button class="model-btn" id="btn-sonnet" onclick="setModel('sonnet')">
-      ◆ Sonnet
-    </button>
-    <button class="model-btn active-opus" id="btn-opus" onclick="setModel('opus')">
-      ◈ Opus
-    </button>
-    <button class="model-btn" id="btn-fable" onclick="setModel('fable')" title="Claude Fable: thinks before it answers. Slower, and it costs more per question.">
-      ✦ Fable
-    </button>
+    <select id="model-pick" class="model-pick" onchange="setModel(this.value)" title="The model that answers the next question">
+      <optgroup label="Anthropic (API key)">
+        <option value="sonnet">◆ Sonnet</option>
+        <option value="opus" selected>◈ Opus</option>
+        <option value="fable" title="Claude Fable: thinks before it answers. Slower, and it costs more per question.">✦ Fable</option>
+      </optgroup>
+      <optgroup label="Local server (no key)">
+        {% for m in local_models %}<option value="local:{{ m }}">▣ {{ m }}</option>
+        {% else %}<option value="" disabled>None set up: see ⚙ Settings</option>
+        {% endfor %}
+      </optgroup>
+    </select>
+    <span id="model-dest" class="model-dest">to Anthropic</span>
   </div>
   <div class="topbar-right">
     <a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}" style="text-decoration:none" title="The stored pipeline run from medcode-eval">⇢ Pipeline</a>
@@ -1390,11 +1391,19 @@ async function checkStatus() {
 }
 
 // ── Model ─────────────────────────────────────────────────────────────────────
+// The picker's values: the three Anthropic names, then "local:NAME" for each
+// local model ticked on the Settings page (the server puts them in).
+const LOCAL_HERE = {{ (local_here is defined and local_here)|tojson }};
+function modelValues() {
+  return Array.from(document.querySelectorAll('#model-pick option')).filter(o => !o.disabled).map(o => o.value);
+}
 function setModel(m) {
+  if (!modelValues().includes(m)) return;
   currentModel = m;
-  document.getElementById('btn-sonnet').className = 'model-btn' + (m==='sonnet' ? ' active-sonnet' : '');
-  document.getElementById('btn-opus').className   = 'model-btn' + (m==='opus'   ? ' active-opus'   : '');
-  document.getElementById('btn-fable').className  = 'model-btn' + (m==='fable'  ? ' active-fable'  : '');
+  document.getElementById('model-pick').value = m;
+  document.getElementById('model-dest').textContent = m.startsWith('local:')
+    ? (LOCAL_HERE ? 'to the local server, on this machine' : 'to the local server set in Settings')
+    : 'to Anthropic';
 }
 
 // ── Mode ──────────────────────────────────────────────────────────────────────
@@ -1501,11 +1510,12 @@ async function sendQuery() {
         from_cache: data.from_cache, similarity: data.similarity || 0,
         source: data.source, served_by: data.served_by,
         code_flags: data.code_flags || [], billable_check: data.billable_check,
+        answered_by: data.answered_by || '', answered_by_label: data.answered_by_label || '', note: data.note || '',
       });
       // Apply selected format — works on both cached and live responses
       const formatted = applyFormat(data.response, currentFormat);
       const codes = extractCodes(data.response); // always extract from full response
-      const aiMsgId = appendAIMsg(formatted, codes, text, data.rag_used, data.rag_codes, data.from_cache, data.similarity || 0, data.source, data.served_by, data.response, data.code_flags || [], data.billable_check);
+      const aiMsgId = appendAIMsg(formatted, codes, text, data.rag_used, data.rag_codes, data.from_cache, data.similarity || 0, data.source, data.served_by, data.response, data.code_flags || [], data.billable_check, data.answered_by || '', data.answered_by_label || '', data.note || '');
 
       // Enrich descriptions from local DB, then accumulate
       const enrichedCodes = await enrichCodesFromDB(codes);
@@ -1581,7 +1591,7 @@ function appendTyping() {
   return div;
 }
 
-function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, similarity, source, servedBy, rawResponse, codeFlags, billableCheck) {
+function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, similarity, source, servedBy, rawResponse, codeFlags, billableCheck, answeredBy, answeredByLabel, note) {
   const msgs  = document.getElementById('messages');
   const msgId = 'msg-' + Date.now() + '-' + (++msgSeq);
   const div   = document.createElement('div');
@@ -1598,9 +1608,9 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
   const _isCache = source === 'cache' || fromCache;
   const _isLive  = source === 'live';
   const sourceHtml = _isCache
-    ? `<span class="rag-badge" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(201,169,90,0.2)">💾 Cache hit (${(similarity*100).toFixed(0)}% match)${servedBy ? ` · ${servedBy}` : ''}</span>`
+    ? `<span class="rag-badge" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(201,169,90,0.2)">💾 Cache hit (${(similarity*100).toFixed(0)}% match)${servedBy ? ` · ${servedBy}` : ''}${answeredByLabel ? ` · answered by ${escHtml(answeredByLabel)}` : ''}</span>`
     : _isLive
-      ? `<span class="rag-badge" style="background:rgba(80,160,100,0.12);color:#6dbf8a;border-color:rgba(80,160,100,0.2)">🟢 Live${ragUsed ? ` · ${ragCodes} codes from FY2026 DB` : ''}</span>`
+      ? `<span class="rag-badge" style="background:rgba(80,160,100,0.12);color:#6dbf8a;border-color:rgba(80,160,100,0.2)">🟢 Live${answeredByLabel ? ` · ${escHtml(answeredByLabel)}` : ''}${ragUsed ? ` · ${ragCodes} codes from FY2026 DB` : ''}</span>`
       : ragUsed
         ? `<span class="rag-badge">⚡ ${ragCodes} codes retrieved from local FY2026 database</span>`
         : '';
@@ -1650,7 +1660,7 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
           <span class="conf ${conf}">${confTxt}</span>
           ${autoSaveHtml}
         </div>
-        ${advisoryHtml}${unavailableHtml}
+        ${advisoryHtml}${unavailableHtml}${note ? `<div class="answer-note" style="width:100%;font-size:11px;color:var(--amber);margin-top:2px;">⚠ ${escHtml(note)}</div>` : ''}
       </div>
       <div class="msg-actions">
         ${(()=>{ const _sid = servedBy ? servedBy.replace('sc_','') : null; return _sid
@@ -1672,6 +1682,7 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
   // what saveScenario() must persist instead.
   div.dataset.rawResponse = rawResponse ?? raw;
   div.dataset.query      = originalQuery;
+  div.dataset.answeredBy = answeredBy || '';
   div.dataset.codes    = JSON.stringify(codes);
   div.dataset.log      = record({ t: 'ai', a: Array.prototype.slice.call(arguments) });
   msgs.appendChild(div);
@@ -2011,7 +2022,7 @@ async function saveScenario(msgId) {
   try {
     await fetch('/api/scenarios', {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ title: query.substring(0,60), query, response, codes, tags, role: currentRole }),
+      body: JSON.stringify({ title: query.substring(0,60), query, response, codes, tags, role: currentRole, answer_model: el ? (el.dataset.answeredBy || '') : '' }),
     });
     if (btn) { btn.textContent='✔ Saved'; btn.classList.add('saved'); btn.disabled=true; }
     loadScenarios();
@@ -2339,7 +2350,7 @@ async function loadCase(c) {
       // regardless of what was persisted. m.content doubles as rawResponse
       // here (same as the live call site's data.response) since a
       // reloaded case's content is never reformatted.
-      appendAIMsg(m.content, [], '', false, 0, m.from_cache ?? false, m.similarity ?? 0, m.source ?? undefined, m.served_by ?? undefined, m.content, m.code_flags ?? [], m.billable_check ?? undefined);
+      appendAIMsg(m.content, [], '', false, 0, m.from_cache ?? false, m.similarity ?? 0, m.source ?? undefined, m.served_by ?? undefined, m.content, m.code_flags ?? [], m.billable_check ?? undefined, m.answered_by ?? '', m.answered_by_label ?? '', m.note ?? '');
     }
   });
 
@@ -3399,7 +3410,7 @@ function openOn(v) {
     currentFormat = v.format;
     document.querySelectorAll('.fmt-btn').forEach(b => b.classList.toggle('active', b.id === 'fmt-' + v.format));
   }
-  if (['sonnet', 'opus', 'fable'].includes(v.model)) setModel(v.model);
+  if (typeof v.model === 'string') setModel(v.model);
 }
 
 window.addEventListener('pagehide', keepCase);
@@ -3427,6 +3438,7 @@ function togglePipelineBox(msgId) {
     <label class="pl-line"><input type="checkbox" class="pl-tick"> This note is synthetic. It describes no real patient.</label>
     <div class="pl-line"><button class="act-btn pl-go" disabled>Run the pipeline</button><span class="pl-wait"></span></div>
     <div class="pl-line pl-small">This costs money: several model calls with this app's API key, at effort ${escHtml(START.effort || 'high')}, under the limits shown on the Pipeline page. The note is kept in this app's runs folder.</div>
+    <div class="pl-line pl-small">The pipeline always runs on Anthropic (Opus) with this app's Anthropic key, whatever model gave this answer.</div>
     <div class="pl-out"></div>`;
   box.querySelector('.pl-note').textContent = 'The note: ' + (note.length > 200 ? note.slice(0, 200) + ' …' : note);
   const tick = box.querySelector('.pl-tick'), go = box.querySelector('.pl-go');

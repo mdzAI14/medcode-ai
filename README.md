@@ -49,6 +49,7 @@ Flask (app.py)
              ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2026   (RAG, top-12)
              ├─ assemble prompt   (role prompt + format prompt + retrieved codes)
              ├─ Anthropic API  ──►  Claude (Sonnet, Opus or Fable)
+             │    or a local model server (OpenAI-compatible)  ──►  a model ticked in Settings
              └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2026
                       flags header / unverified DX codes (advisory)
 
@@ -78,15 +79,18 @@ Persistence:
     `mue_edits` (**15,162** medically-unlikely-edit unit caps). Row counts and the ingest
     date are recorded in the `ncci_meta` table.
 - **Claude via the Anthropic API.** The model IDs are pinned in `model_select.py`, one
-  per button in the top bar, each the current model of its family: Opus
+  per Anthropic entry of the model picker in the top bar, each the current model of its family: Opus
   (`claude-opus-5-5`) by default, Sonnet (`claude-sonnet-5-5`) or Fable
   (`claude-fable-5-2`) when selected. Every question is asked at the effort level
   `high`. All three models think before they answer and the thinking counts toward
   the output limit, so all three have the same limit of 16,000 tokens. A reply's
   answer is read from its text blocks, since thinking blocks can stand before them.
   A question the semantic cache already holds is answered from the cache, whichever
-  button is lit. (Note to future self: the IDs and the effort level are in one place
-  and worth bumping when newer models ship.)
+  model is picked, except that an answer saved from a local model is served only to that
+  same local model; every cached answer says which model wrote it. (Note to future self:
+  the IDs and the effort level are in one place and worth bumping when newer models ship.)
+- **Or a local model server**, optional: any server that speaks the OpenAI-compatible
+  Chat Completions API, such as Ollama on the same machine. See *Choosing a provider*.
 
 ### A query, end to end
 
@@ -323,12 +327,60 @@ opens on, in one form with one Save button:
   button under an answer sends), the monthly limit and the limit for one
   note.
 
+Above that form, two sections of their own: the Anthropic API key (see *Setup
+and run*) and the local model server (see *Choosing a provider*).
+
 Every value is checked before anything is saved; if one cannot be taken,
 nothing is saved and the page says why. The first four are kept in
 `settings.json` beside the app (`MEDCODE_SETTINGS_FILE` names another
 place), the two limits beside the runs; git ignores both. Without a saved
 value the app opens as it always has: Full detail, Outpatient, Opus, effort
 `high`.
+
+## Choosing a provider
+
+The coding assistant is answered by Anthropic's models or by a model on a local model
+server. Pick one in the model picker of the top bar; the words beside it say where the
+next question goes.
+
+| | Anthropic | Local model server |
+|---|---|---|
+| Needs | an Anthropic API key (Settings, *API key*) | a server that speaks the OpenAI-compatible Chat Completions API: Ollama, LM Studio, the server of llama.cpp and others |
+| Costs | billed by Anthropic for each question | nothing per question; your computer's time |
+| Where the question goes | to Anthropic's API | to the server's address; with the default address it stays on this machine |
+| Models | Sonnet, Opus and Fable, pinned in `model_select.py` | the ones you tick on the Settings page, from the list the server gives that day |
+
+To set up a local model with Ollama: pull a model with Ollama (`ollama pull` and its
+name), open ⚙ Settings, and under *Local model server* keep the address
+`http://127.0.0.1:11434/v1` (Ollama on this machine), click **Ask the server for its
+models**, tick one or more and click **Save the local server**. The ticked models join
+the picker. The address, the ticked models and the context length are kept in
+`providers.json` beside the app (`MEDCODE_PROVIDERS_FILE` names another place); git
+ignores it. No key is sent to the local server, and this app's Anthropic key is never sent
+there.
+
+Things to know:
+
+- **A small local model is for trying the app, not for coding that has to be right.** It
+  lets you use the app without a key, or keep what you ask on your machine. On the
+  companion test set medcode-eval, a 4-billion-parameter model run this way was exact on
+  none of the 30 cases of its Part C. On a computer without a graphics card one answer
+  can take minutes.
+- **Context length.** Ollama gives a model a context of 4096 tokens unless told
+  otherwise, and it leaves out what does not fit without saying so. The app's own
+  instructions take about a thousand of those tokens, and a long note or a long
+  conversation can fill the rest. Give the server a longer context (for Ollama run as a
+  systemd service: `sudo systemctl edit ollama.service`, add the two lines `[Service]` and
+  `Environment="OLLAMA_CONTEXT_LENGTH=16384"`, then `sudo systemctl restart ollama`; a
+  longer context needs more memory) and enter the same number on the Settings page. The
+  app uses that number only to say on an answer when the context was full.
+- **Who can reach Ollama.** Ollama listens on this machine only unless `OLLAMA_HOST` says
+  otherwise. Set to `0.0.0.0`, it serves everyone on your network.
+- The thinking some models write into their answers (between `<think>` and `</think>`)
+  is taken out before the answer is shown.
+- **The pipeline always runs on Anthropic.** It is medcode-eval's pipeline, built on
+  Anthropic's tool use and measured on Opus; the Pipeline button under an answer runs it
+  there whatever model gave the answer.
 
 ---
 
@@ -405,7 +457,8 @@ app.py                 Flask app: routes, cache, RAG, prompt assembly, validatio
 templates/index.html   Single-page UI (chat, code chips, drill-down, case library)
 pipeline_screen.py     Pipeline screen: medcode-eval's stored run, and the routes of "Run a note"
 pipeline_run.py        Run a note: a pasted note through medcode-eval's pipeline, under a spending cap
-model_select.py        The model behind each top-bar button, and how a reply is read
+model_select.py        The Anthropic models of the model picker, where a question goes, how a reply is read
+providers.py           The local model server: its settings (providers.json), its list of models, a question to it
 templates/pipeline.html  Pipeline screen pages (the list, one page per case, one per run of a note)
 templates/pipeline_panel.html  The short summary of a run that the main page shows under an answer
 app_settings.py        The values the app opens on, kept in settings.json

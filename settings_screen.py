@@ -1,7 +1,10 @@
 """Settings screen: one page, /settings, for the values the app opens on.
 
 It shows where the API key comes from and takes a new one (app_keys.py),
-and it shows and saves, in one form with one Save button:
+and the local model server (providers.py): its address, the models it
+offers (read from the server when asked) and the ones ticked for the main
+page's model picker, and its context length. Then it shows and saves, in
+one form with one Save button:
 
 - for the coding assistant on the main page: the output format, the coder
   role and the model it opens on (app_settings.py keeps them);
@@ -13,18 +16,22 @@ Every value is checked before anything is saved; one value that cannot be
 taken means nothing is saved, and the page says which and why. A form sent
 by another site's page is refused, as on the Pipeline page.
 
-The blueprint also gives every page of the app two names: medcode_start (the
-values the main page opens on) and settings_url (the address of this page).
-The main page reads the first when it opens; both pages show a link to this
-one when the second is there.
+The blueprint also gives every page of the app four names: medcode_start (the
+values the main page opens on), settings_url (the address of this page), and
+local_models and local_here (the ticked local models, and whether the local
+server's address is this machine). The main page reads the first when it
+opens and puts the local models into its model picker; both pages show a
+link to this one when settings_url is there.
 
-No network and no model call.
+No model call. The one network request is the button that asks the local
+server for its list of models (and Check of the key, in app_keys.py).
 """
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
 import app_keys
 import app_settings
+import providers
 
 bp = Blueprint("settings_screen", __name__)
 
@@ -43,7 +50,13 @@ def _for_every_page():
         url = url_for("settings_screen.settings_page")
     except Exception:
         url = None
-    return {"medcode_start": app_settings.start_values(), "settings_url": url}
+    try:
+        local = providers.load()[0]
+        local_models, local_here = list(local["models"]), providers.on_this_machine(local["url"])
+    except Exception:
+        local_models, local_here = [], True
+    return {"medcode_start": app_settings.start_values(), "settings_url": url,
+            "local_models": local_models, "local_here": local_here}
 
 
 def _home_url():
@@ -58,10 +71,23 @@ def _key_rows():
     return rows
 
 
+def _local_rows(local, offered):
+    """The tick boxes of the local section: the models the server offered
+    when asked, then any ticked model it did not offer."""
+    names = list(offered or []) + [m for m in local["models"] if m not in (offered or [])]
+    return [{"name": n, "ticked": n in local["models"], "offered": offered is None or n in offered}
+            for n in names]
+
+
 def _page(values=None, month_text=None, note_text=None, problem="", saved=False, status=200,
-          key_note="", key_ok=False, key_problem=""):
+          key_note="", key_ok=False, key_problem="", local=None, offered=None, local_note="",
+          local_problem=""):
     import pipeline_run
     stored, settings_problem = app_settings.load()
+    saved_local, local_read_problem = providers.load()
+    local = dict(saved_local, **(local or {}))
+    labels = dict(LABELS, model=dict(LABELS["model"], **{
+        providers.choice(m): m + " (local)" for m in saved_local["models"]}))
     limits_problem = ""
     try:
         note_usd, month_usd = pipeline_run.caps()
@@ -74,7 +100,7 @@ def _page(values=None, month_text=None, note_text=None, problem="", saved=False,
     if note_text is None:
         note_text = "" if note_usd is None else "%.2f" % note_usd
     return render_template(
-        "settings.html", values=shown, choices=app_settings.choices(), labels=LABELS,
+        "settings.html", values=shown, choices=app_settings.choices(), labels=labels,
         month_text=month_text, note_text=note_text,
         month_max=pipeline_run.MONTH_USD_MAX, note_min=pipeline_run.NOTE_USD_MIN,
         note_max=pipeline_run.NOTE_USD_MAX, problem=problem, saved=saved,
@@ -82,6 +108,11 @@ def _page(values=None, month_text=None, note_text=None, problem="", saved=False,
         key_rows=_key_rows(), key_note=key_note, key_ok=key_ok, key_problem=key_problem,
         key_done={"saved": "The key is saved.", "removed": "The key saved on this page is removed."}
         .get(request.args.get("key"), ""),
+        local=local, local_rows=_local_rows(local, offered), local_here=providers.on_this_machine(local["url"]),
+        local_note=local_note, local_problem=local_problem or local_read_problem,
+        local_done="The settings of the local model server are saved." if request.args.get("local") == "saved" else "",
+        local_max=providers.MAX_MODELS, context_min=providers.CONTEXT_MIN, context_max=providers.CONTEXT_MAX,
+        url_default=providers.URL_DEFAULT,
         home_url=_home_url(), pipeline_url=url_for("pipeline_screen.pipeline_list")
         if "pipeline_screen.pipeline_list" in current_app.view_functions else None), status
 
@@ -112,6 +143,43 @@ def settings_save():
     app_settings.save(values)
     pipeline_run.save_limits(month_usd, note_usd)
     return redirect(url_for("settings_screen.settings_page", saved="1"), code=303)
+
+
+@bp.route("/settings/key")
+@bp.route("/settings/local")
+def settings_back():
+    """These addresses take only the forms' POST; opened by their address they lead to the page."""
+    return redirect(url_for("settings_screen.settings_page"), code=303)
+
+
+@bp.route("/settings/local", methods=["POST"])
+def settings_local():
+    """Ask the local server for its models (nothing is saved), or save the
+    local server's address, the ticked models and its context length."""
+    from pipeline_screen import _from_this_app
+    form, action = request.form, request.form.get("action", "")
+    typed = {"url": form.get("url", ""), "context": form.get("context", ""),
+             "models": form.getlist("model")}
+    shown = dict(typed, models=[m for m in typed["models"] if isinstance(m, str)])
+    if not _from_this_app():
+        return _page(local_problem="The request did not come from this app's own page.", status=400)
+    if action not in ("list", "save"):
+        return _page(local_problem="That is not something this page does.", status=400)
+    try:
+        url = providers.check_url(typed["url"])
+    except providers.Refused as exc:
+        return _page(local=shown, local_problem=str(exc), status=400)
+    if action == "list":
+        ok, found = providers.list_models(url)
+        if not ok:
+            return _page(local=dict(shown, url=url), local_problem=found, status=200)
+        note = "The server at %s offers %d model(s). Tick the ones the coding assistant may use, then Save." % (url, len(found))
+        return _page(local=dict(shown, url=url), offered=found, local_note=note)
+    try:
+        providers.save({"url": url, "models": typed["models"], "context": typed["context"]})
+    except providers.Refused as exc:
+        return _page(local=shown, local_problem=str(exc), status=400)
+    return redirect(url_for("settings_screen.settings_page", local="saved"), code=303)
 
 
 @bp.route("/settings/key", methods=["POST"])

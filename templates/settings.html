@@ -94,6 +94,9 @@
   {% if key_done %}<p class="note"><span class="tag ok">key</span> {{ key_done }}</p>{% endif %}
   {% if key_note %}<p class="note"><span class="tag {{ 'ok' if key_ok else 'warn' }}">check</span> {{ key_note }}</p>{% endif %}
   {% if key_problem %}<p class="note"><span class="tag miss">key not saved</span> {{ key_problem }}</p>{% endif %}
+  {% if local_done %}<p class="note"><span class="tag ok">local server</span> {{ local_done }}</p>{% endif %}
+  {% if local_note %}<p class="note"><span class="tag ok">local server</span> {{ local_note }}</p>{% endif %}
+  {% if local_problem %}<p class="note"><span class="tag miss">local server</span> {{ local_problem }}</p>{% endif %}
 
   <h2>API key</h2>
   <div class="card">
@@ -111,6 +114,28 @@
     </div>
     {% endfor %}
   </div>
+
+  <h2>Local model server</h2>
+  <form method="post" action="{{ url_for('settings_screen.settings_local') }}" id="local-form">
+  <div class="card">
+    <div class="row"><span class="name">Address</span>
+      <input class="keybox" type="text" name="url" value="{{ local.url }}" spellcheck="false" autocomplete="off" placeholder="{{ url_default }}">
+      <button class="go small" type="submit" name="action" value="list" formnovalidate>Ask the server for its models</button>
+      <span class="what">A server that speaks the OpenAI-compatible Chat Completions API, such as Ollama ({{ url_default }}), LM Studio or the server of llama.cpp. It needs no key and none is sent. Asking for its models costs nothing. {% if local_here %}This address is on this machine: what you ask a local model stays here.{% else %}This address is not this machine: what you ask a local model is sent there.{% endif %}</span>
+    </div>
+    <div class="row"><span class="name">Models</span>
+      {% for row in local_rows %}<label><input type="checkbox" name="model" value="{{ row.name }}"{% if row.ticked %} checked{% endif %}> {{ row.name }}{% if not row.offered %} (not offered by the server now){% endif %}</label>
+      {% else %}<span>None yet. Ask the server for its models, tick one or more, then save.</span>
+      {% endfor %}
+      <span class="what">At most {{ local_max }}. The ticked ones join the model picker of the coding assistant. A small model is for trying the app without a key, or for keeping what you ask on this machine. It is not for coding that has to be right, and on a computer without a graphics card one answer can take minutes. The pipeline always runs on Anthropic.</span>
+    </div>
+    <div class="row"><span class="name">Context length, tokens</span>
+      <input class="money" type="number" name="context" min="{{ context_min }}" max="{{ context_max }}" step="1" value="{{ local.context }}" required>
+      <span class="what">The server's own context length (Ollama's default is 4096). The app does not change it. It uses the number to say on an answer when the context was full, because the server then leaves out part of the question without saying so. The README says how to give Ollama a longer one.</span>
+    </div>
+  </div>
+  <button class="go" type="submit" name="action" value="save">Save the local server</button>
+  </form>
 
   <form method="post" action="{{ url_for('settings_screen.settings_save') }}" id="settings-form">
     <h2>Coding assistant</h2>

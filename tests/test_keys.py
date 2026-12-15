@@ -60,6 +60,7 @@ def env(tmp_path, monkeypatch):
     e.root = base.build_eval(tmp_path / "eval")
     monkeypatch.setenv(ak.FILE_ENV, str(e.keys))
     monkeypatch.setenv("MEDCODE_SETTINGS_FILE", str(tmp_path / "settings.json"))
+    monkeypatch.setenv("MEDCODE_PROVIDERS_FILE", str(tmp_path / "providers.json"))
     monkeypatch.setenv(pr.RUNS_DIR_ENV, str(tmp_path / "runs"))
     monkeypatch.setenv(ps.ENV_VAR, e.root)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -211,7 +212,8 @@ def test_the_key_routes_take_only_this_apps_own_forms(env, monkeypatch):
         assert status == 400 and "did not come from this app" in html, headers
     for provider, action in (("openai", "save"), ("anthropic", "show"), ("", "")):
         assert post_key(env, action, PAGE_KEY, provider=provider)[0] == 400
-    assert env.client.get("/settings/key").status_code in (404, 405)
+    r = env.client.get("/settings/key")       # opened by its address: back to the page
+    assert r.status_code == 303 and r.headers["Location"].endswith("/settings")
     assert not env.keys.exists()
 
 
@@ -280,7 +282,7 @@ def test_app_py_takes_the_key_from_the_settings_page_for_every_question():
 def test_app_py_says_when_there_is_no_key_before_any_model_call():
     src = text_of("app.py")
     route = src[src.index("def query():"):src.index("@app.route", src.index("def query():"))]
-    guard = '    if not app_keys.get("anthropic"):\n        return jsonify({"error": NO_KEY}), 400\n'
+    guard = '    if provider == "anthropic" and not app_keys.get("anthropic"):\n        return jsonify({"error": NO_KEY}), 400\n'
     assert route.count(guard) == 1
     assert route.index("cache_lookup(") < route.index(guard) < route.index("live_answer(")
     assert 'NO_KEY = "No Anthropic API key yet. Add one on the Settings page' in src

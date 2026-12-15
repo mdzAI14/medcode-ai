@@ -149,15 +149,15 @@ def test_a_text_block_without_text_is_passed_over():
 
 def test_app_py_takes_the_model_and_the_limit_from_this_module():
     src = read("app.py")
-    assert src.count("from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text\n") == 1
-    assert src.count("    model_id, max_tokens = pick_model(model_choice)\n") == 1
-    assert src.count("        max_tokens=max_tokens,\n") == 1
-    assert "max_tokens=4500" not in src
+    assert src.count("from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, NotSetUp, reply_text, route as route_model\n") == 1
+    assert src.count("    provider, model_id, max_tokens = route_model(model_choice, providers.models())\n") == 1
+    assert src.count("            max_tokens=max_tokens,\n") == 1
+    assert "max_tokens=4500" not in src and "pick_model" not in src
 
 
 def test_app_py_reads_the_answer_by_block_type():
     src = read("app.py")
-    assert src.count("    reply = reply_text(api_response)\n") == 1
+    assert src.count("reply_text(api_response)") == 1
     assert "content[0]" not in src
 
 
@@ -167,7 +167,7 @@ def test_app_py_names_no_model_id_itself():
 
 def the_call(src):
     call = src[src.index("client.messages.create("):]
-    return call[:call.index("\n    )\n")]
+    return call[:call.index("\n        )\n")]
 
 
 def test_app_py_sends_no_sampling_setting():
@@ -180,7 +180,7 @@ def test_app_py_sends_no_sampling_setting():
 def test_app_py_sends_the_effort_with_every_question():
     src = read("app.py")
     call = the_call(src)
-    assert call.count('        output_config={"effort": EFFORT},\n') == 1
+    assert call.count('            output_config={"effort": EFFORT},\n') == 1
     assert call.count("output_config") == 1 and src.count("output_config") == 1
     assert re.findall(r"\b(low|medium|high|xhigh|max)\b", call.replace("max_tokens", "")) == []
 
@@ -192,51 +192,76 @@ def test_app_py_takes_the_default_model_from_this_module():
     assert re.findall(r"""["'](sonnet|opus|fable)["']""", src) == []
 
 
-# ── the buttons on the main page ─────────────────────────────────────────────
+# ── route(): Anthropic or the local server ───────────────────────────────────
 
-def test_the_top_bar_has_the_three_buttons_in_order():
+def test_a_ticked_local_model_goes_to_the_local_server():
+    assert model_select.route("local:qwen3:4b", ["qwen3:4b", "x"]) == ("local", "qwen3:4b", None)
+    assert model_select.route("local:hf.co/a/b:Q4", ["hf.co/a/b:Q4"]) == ("local", "hf.co/a/b:Q4", None)
+
+
+def test_a_local_model_that_is_not_ticked_never_becomes_a_paid_one():
+    for value, ticked in (("local:x", []), ("local:", ["x"]), ("local:qwen3:4b", ["qwen3:0.6b"]), ("local:X", ["x"])):
+        try:
+            model_select.route(value, ticked)
+        except model_select.NotSetUp as exc:
+            assert "Settings page" in str(exc)
+        else:
+            raise AssertionError(value)
+
+
+def test_every_other_value_goes_to_anthropic_as_pick_gives_it():
+    for value in ("sonnet", "opus", "fable", "", "haiku", "LOCAL:x", "local", None, 7, ["local:x"]):
+        assert model_select.route(value, ["x"]) == ("anthropic",) + pick(value)
+    assert model_select.LOCAL_PREFIX == "local:"
+
+
+# ── the model picker on the main page ────────────────────────────────────────
+
+def topbar():
     page = read("templates", "index.html")
     start = page.index('<div class="topbar-center">')
-    bar = page[start:page.index("</div>", start)]
-    assert re.findall(r'id="btn-([a-z]+)" onclick="setModel\(\'([a-z]+)\'\)"', bar) == [
-        ("sonnet", "sonnet"), ("opus", "opus"), ("fable", "fable")]
-    assert "Fable" in bar
-    assert bar.count("active-") == 1 and 'class="model-btn active-opus" id="btn-opus"' in bar
+    return page[start:page.index("\n  </div>\n", start)]
+
+
+def test_the_top_bar_has_one_picker_with_the_three_anthropic_models_in_order():
+    bar = topbar()
+    assert bar.count('<select id="model-pick" class="model-pick" onchange="setModel(this.value)"') == 1
+    assert re.findall(r'<option value="([a-z]+)"', bar) == ["sonnet", "opus", "fable"]
+    assert "Fable" in bar and '<optgroup label="Anthropic (API key)">' in bar
+    assert "model-btn" not in read("templates", "index.html")
+
+
+def test_the_picker_offers_the_local_models_ticked_on_the_settings_page():
+    bar = topbar()
+    assert '<optgroup label="Local server (no key)">' in bar
+    assert bar.count('{% for m in local_models %}<option value="local:{{ m }}">') == 1
+    assert bar.count('<option value="" disabled>None set up: see ⚙ Settings</option>') == 1
 
 
 def test_the_page_opens_on_the_default_model():
     page = read("templates", "index.html")
-    start = page.index('<div class="topbar-center">')
-    bar = page[start:page.index("</div>", start)]
-    assert re.findall(r'class="model-btn active-([a-z]+)" id="btn-([a-z]+)"', bar) == [
-        (model_select.DEFAULT, model_select.DEFAULT)]
+    assert re.findall(r'<option value="([a-z]+)" selected>', topbar()) == [model_select.DEFAULT]
     assert re.findall(r"let currentModel\s*=\s*'([a-z]*)';", page) == [model_select.DEFAULT]
     # set in two places only: the start value and setModel()
     assert len(re.findall(r"\bcurrentModel\s*=[^=]", page)) == 2
 
 
-def test_choosing_a_model_lights_its_button_and_only_its_button():
+def test_choosing_a_model_sets_the_picker_and_says_where_the_question_goes():
     page = read("templates", "index.html")
     start = page.index("function setModel(m) {")
     body = page[start:page.index("\n}\n", start)]
-    for name in ("sonnet", "opus", "fable"):
-        assert re.search(r"getElementById\('btn-%s'\)\.className\s*=\s*'model-btn' \+ "
-                         r"\(m==='%s'\s*\? ' active-%s'\s*: ''\);" % (name, name, name), body), name
-    assert body.count("getElementById(") == 3
+    assert body.index("if (!modelValues().includes(m)) return;") < body.index("currentModel = m;")
+    assert "document.getElementById('model-pick').value = m;" in body
+    assert "'to Anthropic'" in body and "'to the local server, on this machine'" in body
+    assert "const LOCAL_HERE = {{ (local_here is defined and local_here)|tojson }};" in page
 
 
-def test_the_lit_fable_button_has_its_own_colours():
-    page = read("templates", "index.html")
-    assert len(re.findall(r"\.model-btn\.active-fable\s*\{[^}]*background:[^}]*border-color:[^}]*color:[^}]*\}", page)) == 1
-
-
-def test_the_page_sends_the_button_name_not_a_model_id():
+def test_the_page_sends_the_picker_value_not_a_model_id():
     page = read("templates", "index.html")
     assert "model:         currentModel," in page
     assert re.findall(r"claude-[a-z]+-[0-9]", page) == []
 
 
-def test_every_button_name_on_the_page_is_a_model_this_module_knows():
-    page = read("templates", "index.html")
-    names = set(re.findall(r"setModel\('([a-z]+)'\)", page))
+def test_every_anthropic_name_on_the_page_is_a_model_this_module_knows():
+    names = set(re.findall(r'<option value="([a-z]+)"', topbar()))
     assert names == set(model_select.MODELS)

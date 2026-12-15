@@ -128,7 +128,8 @@ def test_app_keeps_the_code_set_with_a_saved_answer_and_notes_an_older_one():
     assert ("cached_response, similarity, cached_db_id, answer_model, saved_code_set = "
             "cache_lookup(user_message, role, asked)") in q
     hit = q[q.index("if cached_response:"):q.index("# ── 2. Live answer")]
-    assert '"note":           codeset.note_for_cached(saved_code_set),' in hit
+    assert ('"note":           _with_change_notes(codeset.note_for_cached(saved_code_set),\n'
+            '                                                 cached_response, user_message),') in hit
     assert "_billability = validate_codeset_billability(cached_response)" in hit
 
 

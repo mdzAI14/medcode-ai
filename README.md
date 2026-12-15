@@ -46,12 +46,18 @@ Flask (app.py)
     │        assertion signature + role.  Hit ⇒ return cached response.
     │
     └─ 2. live_answer()  (on cache miss)
-             ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2027   (RAG, top-12)
+             ├─ retrieve_codes()  ──►  ChromaDB: icd10cm_2027   (RAG, top-12, by meaning)
+             │                    ──►  codesearch.py: the words of the question over
+             │                         every title (up to 8 more), each code marked
+             │                         if it changed on October 1, 2026
              ├─ assemble prompt   (role prompt + format prompt + retrieved codes)
              ├─ Anthropic API  ──►  Claude (Sonnet, Opus or Fable)
              │    or a local model server (OpenAI-compatible)  ──►  a model ticked in Settings
-             └─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2027
-                      flags header / unverified DX codes (advisory)
+             ├─ validate_codeset_billability()  ──►  ChromaDB: icd10cm_2027
+             │        flags header / unverified DX codes (advisory)
+             └─ change notes  ──►  codesearch.py (the CDC's addenda file)
+                      a DX code deleted or turned into a header on October 1, 2026
+                      gets a note with the new codes whose titles match the question
 
 Deterministic checks available to the UI, independent of the model:
     /api/children/<code>   structural drill-down     ──► in-memory prefix-child index
@@ -436,6 +442,12 @@ without it the page says so. API use is billed by Anthropic, apart from any Clau
 below), `logs/`). On a fresh checkout they must
 be built or copied over before the app is useful:
 
+- `data/code-descriptions/icd10cm-order-addenda-2027.txt`, the CDC's list of what changed on
+  October 1, 2026 (from the same ZIP as the order file; in medcode-eval as
+  `refdata/icd10cm_fy2027/icd10cm_order_addenda_2027.txt`), is read by `codesearch.py`
+  together with the order file. Without either file, or with a file whose sha256 is not the
+  one `codeset.py` names, the word search and the change marks and notes are off and the
+  rest of the app works as before.
 - `ingest.py` builds the `icd10cm_2027` ChromaDB collection from the CDC FY2027 order file
   (`data/code-descriptions/icd10cm-order-2027.txt`, from the CDC's code descriptions ZIP of
   that year). It refuses a file whose sha256 or number of codes is not the one `codeset.py`
@@ -485,6 +497,22 @@ the app's past evaluations (`eval/`, `generate_scenarios*.py`) are kept as they 
 FY2026. The NCCI and medical-necessity tables are CMS's own and follow their own schedule,
 not the code set's year.
 
+**What the model is given, and what is checked after it.** The models' own knowledge of
+ICD-10-CM can be older than the code set: asked about plantar fasciitis of the left foot, a
+model answered `M72.2`, which became a header on October 1, 2026, while FY2027 has
+`M67.A02`. So the model is not asked to remember the code set but given it, two ways. The
+vector store's search goes by meaning, and its small embedding model places some terms badly
+(it did not put `M67.A02` among its first 50 for "Plantar fasciitis, left foot"); so
+`retrieve_codes()` adds up to 8 codes found by the words of the question over every title of
+the order file (`codesearch.py`), which found it first. Each code in that list that changed
+on October 1, 2026 is marked (new; a header since; title changed), from the CDC's addenda
+file, and the prompt tells the model that where the list and its memory disagree, the list
+is right. After the answer, a DX code that was deleted or became a header on that day gets a
+note under the answer naming the new codes whose titles share a distinctive word with the
+question. None of this makes the model right every time: it is still one answer, and the
+Pipeline button, which looks each code up in the files and checks it against the note, is
+the stronger check.
+
 In deployment it runs as a long-lived systemd service on the same port. Note that Flask's
 debug auto-reloader picks up source edits without a manual restart — but
 ChromaDB's similarity index is loaded **per-process** and does not hot-reload when a
@@ -512,6 +540,7 @@ templates/settings.html  The Settings page
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
 codeset.py             The ICD-10-CM code set: its year, collection, order file and words
+codesearch.py          The search by words over every title; what changed on October 1, 2026
 ingest.py              Build the code set's ChromaDB collection (CDC source)
 ingest_ncci.py         Build ncci.db (CMS NCCI source)
 cache_warmup.py        Seed the scenario cache

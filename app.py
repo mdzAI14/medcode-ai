@@ -14,6 +14,7 @@ from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
 from settings_screen import bp as settings_bp
 import app_keys
+import codesearch
 import codeset
 import local_only
 import providers
@@ -514,23 +515,55 @@ def cache_store(query: str, response: str, db_id: int, title: str, role: str,
 
 
 # ── ICD code retrieval (RAG) ──────────────────────────────────────────────────
-def retrieve_codes(query: str, n: int = 12) -> str:
+# Two searches over the same code set, because they miss different things:
+# the vector store by meaning (n codes), then the words of the question over
+# every title (codesearch.py; up to n_words more codes the first did not
+# find). Each code that changed on the day the code set took effect carries
+# its mark (new, a header since, title changed), from the CDC's addenda file.
+def _retrieved_line(code: str, desc: str, billable: bool) -> str:
+    mark = codesearch.mark(code)
+    tag = "✓ billable" if billable else "header only"
+    return f"  {code}  {desc}  [{tag}]" + (f"  ({mark})" if mark else "")
+
+
+def retrieve_codes(query: str, n: int = 12, n_words: int = 8) -> str:
+    body, seen = [], set()
     col = get_icd_col()
-    if col is None:
-        return ""
+    if col is not None:
+        try:
+            results = col.query(query_texts=[query], n_results=n)
+            for m in results["metadatas"][0] or []:
+                seen.add(m["code"])
+                body.append(_retrieved_line(m["code"], m["long_desc"], m.get("billable") == "True"))
+        except Exception as e:
+            print(f"  ⚠️  RAG retrieval error: {e}")
     try:
-        results = col.query(query_texts=[query], n_results=n)
-        metas   = results["metadatas"][0]
-        if not metas:
-            return ""
-        lines = [f"Relevant ICD-10-CM codes retrieved from the {codeset.SHORT} code set:\n"]
-        for m in metas:
-            billable = "✓ billable" if m.get("billable") == "True" else "header only"
-            lines.append(f"  {m['code']}  {m['long_desc']}  [{billable}]")
-        return "\n".join(lines)
+        for code, billable, title in codesearch.word_search(query, k=n_words, skip=seen):
+            body.append(_retrieved_line(code, title, billable))
     except Exception as e:
-        print(f"  ⚠️  RAG retrieval error: {e}")
+        print(f"  ⚠️  word search error: {e}")
+    if not body:
         return ""
+    lines = [f"Relevant ICD-10-CM codes retrieved from the {codeset.SHORT} code set:\n"] + body
+    return "\n".join(lines)
+
+
+def _dx_codes(response_text: str) -> list:
+    """The codes of the DX: line of an answer's CODESET block, as written."""
+    m = _CODESET_BLOCK_RE.search(response_text or "")
+    dx = _DX_LINE_RE.search(m.group(1)) if m else None
+    return [c.strip() for c in dx.group(1).split(",") if c.strip()] if dx else []
+
+
+def _with_change_notes(note: str, response_text: str, question: str) -> str:
+    """The answer's note, followed by a sentence for each of its codes that was
+    deleted or became a header on the day the code set took effect."""
+    try:
+        extra = codesearch.change_notes(_dx_codes(response_text), question)
+    except Exception as e:
+        print(f"  ⚠️  change notes error: {e}")
+        extra = []
+    return " ".join([x for x in [note] + extra if x])
 
 
 # ── Live answer path (RAG + prompt assembly + a model call) ───────────────────
@@ -552,7 +585,12 @@ def live_answer(user_message: str, role: str = "outpatient",
     rag_context = retrieve_codes(user_message)
     rag_note = (
         f"You have access to the {codeset.SHORT} ICD-10-CM code set via the retrieved codes below. "
-        "Prioritize these retrieved codes in your answer.\n\n" + rag_context
+        "Prioritize these retrieved codes in your answer. "
+        f"Your own knowledge of ICD-10-CM may be older than {codeset.SHORT}: a code marked new, a header "
+        f"since or title changed on {codeset.EFFECTIVE} changed in {codeset.SHORT}. Where a retrieved code, "
+        "its title, its billable status or its mark disagrees with what you remember, the retrieved code "
+        "set is right: do not give a code that the list shows as a header only, and when the list holds "
+        "a newer or more specific code for the documented condition, give that code.\n\n" + rag_context
         if rag_context
         else "Note: The local ICD-10-CM code database is not yet loaded. Answering from training knowledge only."
     )
@@ -762,6 +800,8 @@ def status():
         "code_count":   icd.count() if icd else 0,
         "cache_count":  cache.count() if cache else 0,
         "code_set":     codeset.SHORT,
+        "word_search":  codesearch.ready()["word_search"],
+        "code_changes": codesearch.ready()["changes"],
         "key":          bool(app_keys.get("anthropic")),
         "local_models": providers.models(),
     })
@@ -809,7 +849,8 @@ def query():
             "billable_check": _billability["status"],
             "answered_by":    answer_model,
             "answered_by_label": providers.label(answer_model),
-            "note":           codeset.note_for_cached(saved_code_set),
+            "note":           _with_change_notes(codeset.note_for_cached(saved_code_set),
+                                                 cached_response, user_message),
         })
 
     # ── 2. Live answer (RAG + prompt assembly + model call) ───────────────
@@ -827,6 +868,7 @@ def query():
     _billability = validate_codeset_billability(result["response"])
     result["code_flags"] = _billability["flags"]
     result["billable_check"] = _billability["status"]
+    result["note"] = _with_change_notes(result.get("note", ""), result["response"], user_message)
     if result["truncated"]:
         print(f"  🛑🛑  TRUNCATED — model hit max_tokens on a live query "
               f"(role={role}, model={result['model']}, response_len={len(result['response'])})")

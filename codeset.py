@@ -27,6 +27,16 @@ COLLECTION = "icd10cm_2027"
 ORDER_FILE = "icd10cm-order-2027.txt"
 ORDER_FILE_SHA256 = "38981fb2c1226e2b92393cef7d921d2293494dd184b5ad039dde08e4b364265f"
 
+# The CDC order addenda file of the same release: what changed on the day
+# the code set took effect (codesearch.py reads it), under
+# data/code-descriptions/ (in medcode-eval as
+# refdata/icd10cm_fy2027/icd10cm_order_addenda_2027.txt).
+ADDENDA_FILE = "icd10cm-order-addenda-2027.txt"
+ADDENDA_FILE_SHA256 = "d64c57ef4534e4f90336decf27a34ba42979c31cd88f6ea923b5b5edd3da6384"
+
+# The code set before this one, as the addenda compare them.
+PREVIOUS = "FY2026"
+
 # Rows of the order file: every code, billable or a header.
 CODE_COUNT = 98403
 BILLABLE_COUNT = 74879

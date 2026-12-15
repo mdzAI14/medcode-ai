@@ -85,6 +85,11 @@
   textarea.paste:focus { outline: none; border-color: var(--accent); }
   .runline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
   .runline label { color: var(--text2); }
+  input.money {
+    width: 6.5em; background: var(--bg2); color: var(--text); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 5px 8px; font-family: inherit; font-size: 13px;
+  }
+  input.money:focus { outline: none; border-color: var(--accent); }
   button.go {
     font-size: 13px; padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer;
     border: 1px solid var(--accent); background: var(--accent-bg); color: var(--accent);
@@ -145,7 +150,13 @@
         <span class="muted small" id="run-wait" hidden>Running. This takes a minute or more, longer at effort high; keep this tab open.</span>
       </div>
     </form>
-    <p class="what">This costs money: one run makes several calls to {{ mine.model }} with this app's own API key.{% if mine.spent is not none %} Limits: {{ "%.2f"|format(mine.note_usd) }} USD for one note and {{ "%.2f"|format(mine.total_usd) }} USD for all notes; spent so far: {{ "%.4f"|format(mine.spent) }} USD. A run stops before a request that could pass a limit.{% if not mine.can_run and not mine.problem %} <span class="tag warn">the limit for all notes is reached</span> Raise <span class="code">{{ mine.total_env }}</span> to go on.{% endif %}{% endif %} Diagnosis codes only, for {{ data.code_set }}. A note that is one of medcode-eval's test cases is refused. Effort: the stored run below was made at {{ mine.effort_measured }}; a run at high lets the model think longer, costs more, and is not a repeat of that measurement.</p>
+    <p class="what">This costs money: one run makes several calls to {{ mine.model }} with this app's own API key.{% if mine.month_spent is not none %} Limits: {{ "%.2f"|format(mine.note_usd) }} USD for one note and {{ "%.2f"|format(mine.month_usd) }} USD for all notes started in one month. This month ({{ mine.month }}): {{ "%.4f"|format(mine.month_spent) }} USD spent. All time: {{ "%.4f"|format(mine.spent) }} USD. A run stops before a request that could pass a limit.{% if not mine.can_run and not mine.problem %} <span class="tag warn">the limit for this month is reached</span> Raise it below, or wait for the next month.{% endif %}{% endif %} Diagnosis codes only, for {{ data.code_set }}. A note that is one of medcode-eval's test cases is refused. Effort: the stored run below was made at {{ mine.effort_measured }}; a run at high lets the model think longer, costs more, and is not a repeat of that measurement.</p>
+    <form method="post" action="{{ url_for('pipeline_screen.pipeline_set_limit') }}" class="runline" id="limit-form">
+      <label>Monthly limit, USD: <input class="money" type="number" name="month_usd" min="0" max="{{ "%.2f"|format(mine.month_max) }}" step="0.01" value="{% if mine.month_usd is not none %}{{ "%.2f"|format(mine.month_usd) }}{% endif %}" required></label>
+      <button class="go" type="submit">Save</button>
+      <span class="muted small">From 0 to {{ "%.2f"|format(mine.month_max) }} USD for all notes of one month. The count starts again at nothing on the first of each month.</span>
+    </form>
+    {% if limit_problem %}<p style="margin-top:10px"><span class="tag miss">not saved</span> {{ limit_problem }}</p>{% endif %}
   </div>
 
   {% if mine.runs %}

@@ -12,8 +12,9 @@ call and write nothing: not in this app's folder, not in medcode-eval's.
 
 The one exception is "Run a note" (pipeline_run.py): a note pasted into the
 list page goes through medcode-eval's pipeline, which calls a model and
-costs money, under a spending cap. Its two routes are at the end of this
-file; everything else about it is in that module.
+costs money, under a spending cap. Its routes are at the end of this file
+(the form of the list page, the monthly limit, and the note that the main
+page's box sends); everything else about it is in that module.
 
 Where medcode-eval is on the machine comes from the environment variable
 MEDCODE_EVAL_DIR, read when a page is opened. Without it the screen says so
@@ -35,8 +36,8 @@ from pathlib import Path
 
 from urllib.parse import urlsplit
 
-from flask import (Blueprint, Flask, abort, current_app, redirect, render_template, request,
-                   url_for)
+from flask import (Blueprint, Flask, abort, current_app, jsonify, redirect, render_template,
+                   request, url_for)
 from markupsafe import Markup, escape
 
 ENV_VAR = "MEDCODE_EVAL_DIR"
@@ -288,14 +289,15 @@ def pipeline_list():
     return _list_page(data)
 
 
-def _list_page(data, draft="", problem="", effort=None):
+def _list_page(data, draft="", problem="", effort=None, limit_problem=""):
     """The list page: the box for a note, the user's own runs, the stored run.
     The effort that is ticked is the one given when the page offers it, and
     the page's own first choice otherwise."""
     import pipeline_run
     chosen = effort if effort in pipeline_run.EFFORTS else pipeline_run.EFFORT_DEFAULT
     return render_template("pipeline.html", view="list", data=data, home_url=_home_url(),
-                           mine=pipeline_run.overview(), draft=draft, problem=problem, chosen=chosen)
+                           mine=pipeline_run.overview(), draft=draft, problem=problem, chosen=chosen,
+                           limit_problem=limit_problem)
 
 
 @bp.route("/pipeline/<case_id>")
@@ -342,6 +344,50 @@ def pipeline_run_note():
     except pipeline_run.Refused as exc:
         return _list_page(data, draft=text, problem=str(exc), effort=effort), 400
     return redirect(url_for("pipeline_screen.pipeline_run_view", run_id=run_id), code=303)
+
+
+@bp.route("/pipeline/limit", methods=["POST"])
+def pipeline_set_limit():
+    """Save the monthly limit typed on the list page, then show that page."""
+    import pipeline_run
+    data, page = _data_or_page()
+    if page is not None:
+        return page
+    try:
+        if not _from_this_app():
+            raise pipeline_run.Refused("The request did not come from this app's own page.")
+        pipeline_run.set_month_usd(request.form.get("month_usd", ""))
+    except pipeline_run.Refused as exc:
+        return _list_page(data, limit_problem=str(exc)), 400
+    return redirect(url_for("pipeline_screen.pipeline_list"), code=303)
+
+
+@bp.route("/pipeline/run.json", methods=["POST"])
+def pipeline_run_note_json():
+    """Run the note that the main page's box sends, under the same rules as
+    the form above, and answer with a short summary of the run for that page
+    to show: {"ok": true, "run_id", "url", "html"}, or {"ok": false,
+    "problem"} when the note was not run."""
+    import pipeline_run
+    body = request.get_json(silent=True)
+    try:
+        root = eval_dir()
+        if not _from_this_app():
+            raise pipeline_run.Refused("The request did not come from this app's own page.")
+        if not isinstance(body, dict):
+            raise pipeline_run.Refused("The request was not this app's own.")
+        note = body.get("note")
+        run_id = pipeline_run.run_note(note if isinstance(note, str) else "",
+                                       body.get("synthetic") is True, effort=body.get("effort"))
+        shown = pipeline_run.load_run(root, run_id)
+    except EvalNotFound as exc:
+        return jsonify(ok=False, problem="The app cannot find medcode-eval. %s" % exc), 503
+    except pipeline_run.Refused as exc:
+        return jsonify(ok=False, problem=str(exc)), 400
+    url = url_for("pipeline_screen.pipeline_run_view", run_id=run_id)
+    html = render_template("pipeline_panel.html", case=shown["case"], data=shown["data"],
+                           run=shown["run"], url=url)
+    return jsonify(ok=True, run_id=run_id, url=url, html=html)
 
 
 @bp.route("/pipeline/runs/<run_id>")

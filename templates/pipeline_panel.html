@@ -1,0 +1,15 @@
+{#- What the main page shows under an answer after its note was run: a short
+    summary of one run. Drawn by pipeline_screen.py for /pipeline/run.json. -#}
+<div class="pl-result">
+<div class="pl-line"><b>Pipeline run {{ run.id }}</b> · {{ run.model }} · effort {{ run.effort or "not recorded" }}{% if run.cost is not none %} · cost {{ "%.4f"|format(run.cost) }} USD{% endif %} · {{ run.status | replace("_", " ") }}</div>
+{% if run.message %}<div class="pl-line pl-warn">{{ run.message }}</div>
+{% endif %}{% if run.has_record %}<div class="pl-head">Final codes</div>
+{% for f in case.final %}<div class="pl-code"><span class="pl-c">{{ f.code }}</span>{% if data.titles.get(f.code) %} {{ data.titles[f.code] }}{% elif f.code in data.titles %} <span class="pl-warn">not in the code set</span>{% endif %}{% if f.evidence %}
+<div class="pl-ev">{{ f.evidence }}{% if not f.in_note %} <span class="pl-warn">not in the note word for word</span>{% endif %}</div>{% endif %}</div>
+{% else %}<div class="pl-line">No final code.</div>
+{% endfor %}<div class="pl-head">Provider queries</div>
+{% for q in case.queries %}<div class="pl-line"><b>{{ q.topic }}</b>{% if q.question %}: {{ q.question }}{% endif %}</div>
+{% else %}<div class="pl-line">None raised.</div>
+{% endfor %}{% if case.review_points %}<div class="pl-line">Review points: {{ case.review_points | length }}, on the full page.</div>
+{% endif %}{% endif %}<div class="pl-line pl-small"><a href="{{ url }}" target="_blank" rel="noopener">Open the full run</a> · Not scored: there is no gold answer for this note. Diagnosis codes only{% if data.code_set %}, {{ data.code_set }}{% endif %}.</div>
+</div>

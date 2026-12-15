@@ -1,6 +1,7 @@
 """
-tests/test_pipeline_run.py — tests for "Run a note": pipeline_run.py and its
-two routes in pipeline_screen.py.
+tests/test_pipeline_run.py — tests for "Run a note": pipeline_run.py, its
+routes in pipeline_screen.py, and the box for it under an answer on the main
+page (templates/index.html, read as text and drawn without app.py).
 
 They run on the invented stand-in for medcode-eval that
 tests/test_pipeline_screen.py builds, with four more stand-in pieces: a
@@ -9,19 +10,22 @@ ledger and the error that ends a run. Every model reply comes from a script
 in the test; there is no network code in the stand-in at all. The API key is
 a made-up word. No app.py import, no database, no network, no model.
 
-Three more tests run on a real medcode-eval checkout, with scripted replies
+Four more tests run on a real medcode-eval checkout, with scripted replies
 in the place of the API. They are skipped unless the environment variable
 MEDCODE_EVAL_REAL_DIR names one.
 """
 
+import datetime
 import json
 import os
+import re
 import sys
 import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import flask
 import pytest
 
 import pipeline_run as pr
@@ -32,6 +36,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REAL_DIR = os.environ.get("MEDCODE_EVAL_REAL_DIR")
 real = pytest.mark.skipif(not REAL_DIR, reason="MEDCODE_EVAL_REAL_DIR is not set")
 KEY = "made-up-key-for-the-tests"
+TODAY = datetime.date(2099, 3, 15)      # the date the tests give the module
+MONTH = "2099-03"
 
 STUB_PIPELINE_RUN = '''
 import json
@@ -216,7 +222,8 @@ def _env(tmp_path, monkeypatch, root):
     monkeypatch.setenv(pr.RUNS_DIR_ENV, str(env.runs))
     monkeypatch.setenv(pr.KEY_ENV, KEY)
     monkeypatch.delenv(pr.NOTE_USD_ENV, raising=False)
-    monkeypatch.delenv(pr.TOTAL_USD_ENV, raising=False)
+    monkeypatch.delenv(pr.MONTH_USD_ENV, raising=False)
+    monkeypatch.setattr(pr, "_today", lambda: TODAY)
     monkeypatch.setattr(pr, "_TRANSPORT", None)
     monkeypatch.setattr(sys, "dont_write_bytecode", False)
     env.path_before = list(sys.path)
@@ -243,8 +250,12 @@ def files_under(folder):
     return sorted(os.path.relpath(os.path.join(d, f), folder) for d, _dirs, fs in os.walk(folder) for f in fs)
 
 
-def seed_ledger(env, run_id, cost):
+def seed_ledger(env, run_id, cost, month=MONTH):
+    """A run folder with a ledger of one line and, unless month is None, the
+    note of the month the run was started in."""
     base._write(str(env.runs / run_id / "ledger.jsonl"), json.dumps({"cost_usd": cost}) + "\n")
+    if month is not None:
+        base._write(str(env.runs / run_id / "started.json"), json.dumps({"month": month}) + "\n")
 
 
 def refused(text=NOTE, synthetic=True, script=None, **more):
@@ -260,7 +271,8 @@ def refused(text=NOTE, synthetic=True, script=None, **more):
 def test_the_settings_are_those_of_the_stored_run_and_the_agreed_limits():
     assert (pr.MODEL, pr.EFFORT, pr.MAX_TOKENS, pr.KEY_ENV) == ("claude-opus-5-5", "medium", 16000, "ANTHROPIC_API_KEY")
     assert (pr.PRICE_IN, pr.PRICE_OUT) == (4.0, 20.0)
-    assert (pr.NOTE_USD_DEFAULT, pr.TOTAL_USD_DEFAULT) == (0.75, 5.00)
+    assert (pr.NOTE_USD_DEFAULT, pr.MONTH_USD_DEFAULT, pr.MONTH_USD_MAX) == (0.75, 5.00, 50.00)
+    assert not hasattr(pr, "TOTAL_USD_ENV") and not hasattr(pr, "TOTAL_USD_DEFAULT")
 
 
 def test_the_effort_is_a_choice_of_two_and_starts_on_high():
@@ -282,11 +294,11 @@ def test_one_worst_case_request_fits_under_the_limit_for_a_note_twice():
 def test_the_limits_can_be_set_and_a_bad_value_is_refused(env, monkeypatch):
     assert pr.caps() == (0.75, 5.00)
     monkeypatch.setenv(pr.NOTE_USD_ENV, " 1.5 ")
-    monkeypatch.setenv(pr.TOTAL_USD_ENV, "20")
+    monkeypatch.setenv(pr.MONTH_USD_ENV, "20")
     assert pr.caps() == (1.5, 20.0)
     for bad in ("abc", "0", "-1", "nan", "inf", "1e9"):
-        monkeypatch.setenv(pr.TOTAL_USD_ENV, bad)
-        assert pr.TOTAL_USD_ENV in refused()
+        monkeypatch.setenv(pr.MONTH_USD_ENV, bad)
+        assert pr.MONTH_USD_ENV in refused()
     assert not env.runs.exists()
 
 
@@ -297,10 +309,12 @@ def test_a_note_is_run_and_everything_is_kept_in_its_own_folder(env):
     run_id = pr.run_note(NOTE, True, transport=script)
     assert run_id == "r0001"
     assert files_under(env.runs) == ["r0001/cases/r0001.md", "r0001/ledger.jsonl", "r0001/outcome.json",
-                                     "r0001/records/r0001.json", "r0001/run.json"]
+                                     "r0001/records/r0001.json", "r0001/run.json", "r0001/started.json"]
+    assert json.loads((env.runs / "r0001" / "started.json").read_text()) == {"month": "2099-03"}
     outcome = json.loads((env.runs / "r0001" / "outcome.json").read_text())
     assert outcome["status"] == "finished" and outcome["message"] == ""
-    assert outcome["note_usd"] == 0.75 and outcome["total_usd"] == 5.0
+    assert outcome["note_usd"] == 0.75 and outcome["month_usd"] == 5.0 and outcome["month"] == "2099-03"
+    assert "total_usd" not in outcome
     assert outcome["effort"] == "high"
     record = json.loads((env.runs / "r0001" / "records" / "r0001.json").read_text())
     assert record["first_codes"] == FIRST and record["final_codes"] == FINAL["final_codes"]
@@ -460,11 +474,12 @@ def test_only_one_note_runs_at_a_time(env):
 
 # ── the two limits ───────────────────────────────────────────────────────────
 
-def test_a_note_is_not_started_unless_its_whole_limit_fits_under_the_total(env):
+def test_a_note_is_not_started_unless_its_whole_limit_fits_under_the_month(env):
     seed_ledger(env, "r0001", 4.2501)
     why = refused()
-    assert "limit for all notes" in why and "4.2501 of 5.00" in why and pr.TOTAL_USD_ENV in why
-    assert files_under(env.runs) == ["r0001/ledger.jsonl"]
+    assert "limit for this month" in why and "4.2501 of 5.00 USD is spent in 2099-03" in why
+    assert "Pipeline page" in why and "next month" in why
+    assert files_under(env.runs) == ["r0001/ledger.jsonl", "r0001/started.json"]
 
 
 def test_a_note_is_started_when_its_limit_just_fits(env):
@@ -472,23 +487,121 @@ def test_a_note_is_started_when_its_limit_just_fits(env):
     assert pr.run_note(NOTE, True, transport=good_script()) == "r0002"
 
 
-def test_raising_the_total_lets_a_note_run_again(env, monkeypatch):
+def test_raising_the_monthly_limit_lets_a_note_run_again(env):
     seed_ledger(env, "r0001", 4.9)
     refused()
-    monkeypatch.setenv(pr.TOTAL_USD_ENV, "6")
+    assert pr.set_month_usd("6") == 6.0
     assert pr.run_note(NOTE, True, transport=good_script()) == "r0002"
 
 
-def test_the_total_can_never_be_passed(env, monkeypatch):
-    # every note spends as much as its limit lets it; the sum stays under the total
-    monkeypatch.setenv(pr.TOTAL_USD_ENV, "2")
+def test_the_monthly_limit_can_never_be_passed(env):
+    # every note spends as much as its limit lets it; the sum stays under the month's limit
+    pr.set_month_usd("2")
     for _ in range(6):
         try:
             pr.run_note(NOTE, True, transport=Script(api_reply(FIRST, 1000, 21000), api_reply(FINAL)))
         except pr.Refused:
             break
-    assert 0 < pr.spent() <= 2.0
-    assert "limit for all notes" in refused()
+    assert 0 < pr.spent(month=MONTH) <= 2.0
+    assert "limit for this month" in refused()
+
+
+def test_the_month_is_noted_before_anything_is_sent(env):
+    seen = []
+
+    def watch(url, headers, body, timeout):
+        seen.append(json.loads((env.runs / "r0001" / "started.json").read_text()))
+        return 200, {}, api_reply(FIRST if not seen[1:] else FINAL)
+
+    pr.run_note(NOTE, True, transport=watch)
+    assert seen == [{"month": "2099-03"}] * 2
+    outcome = json.loads((env.runs / "r0001" / "outcome.json").read_text())
+    assert outcome["month"] == "2099-03" and outcome["month_usd"] == 5.0
+
+
+def test_a_new_month_starts_at_nothing(env, monkeypatch):
+    seed_ledger(env, "r0001", 4.9)
+    assert "limit for this month" in refused()
+    monkeypatch.setattr(pr, "_today", lambda: datetime.date(2099, 4, 1))
+    assert pr.this_month() == "2099-04"
+    assert pr.run_note(NOTE, True, transport=good_script()) == "r0002"
+    assert json.loads((env.runs / "r0002" / "started.json").read_text()) == {"month": "2099-04"}
+    shown = pr.overview()
+    assert shown["month"] == "2099-04" and shown["month_spent"] == pytest.approx(0.028)
+    assert shown["spent"] == pytest.approx(4.928) and shown["can_run"] is True
+    assert pr.spent(month="2099-03") == pytest.approx(4.9)
+
+
+def test_the_month_is_the_calendar_month_of_this_machines_date(monkeypatch):
+    for day, month in ((datetime.date(2099, 12, 31), "2099-12"), (datetime.date(2100, 1, 1), "2100-01"),
+                       (datetime.date(2099, 9, 30), "2099-09")):
+        monkeypatch.setattr(pr, "_today", lambda day=day: day)
+        assert pr.this_month() == month
+    monkeypatch.undo()
+    assert pr.this_month() == datetime.date.today().strftime("%Y-%m")
+
+
+def test_a_run_without_a_noted_month_counts_in_all_time_only(env):
+    seed_ledger(env, "r0001", 3.0, month=None)
+    for n, bad in enumerate(("2099-13", "2099-00", "99-03", "2099-03-15", " 2099-03", 209903, None, ["2099-03"]), 2):
+        seed_ledger(env, "r%04d" % n, 0.25, month=None)
+        base._write(str(env.runs / ("r%04d" % n) / "started.json"), json.dumps({"month": bad}))
+    base._write(str(env.runs / "r0010" / "started.json"), "not json")
+    base._write(str(env.runs / "r0010" / "ledger.jsonl"), json.dumps({"cost_usd": 0.5}) + "\n")
+    shown = pr.overview()
+    assert shown["spent"] == pytest.approx(5.5) and shown["month_spent"] == 0 and shown["can_run"] is True
+    assert pr.run_note(NOTE, True, transport=good_script()) == "r0011"
+
+
+def test_the_monthly_limit_saved_on_the_page_is_the_one_that_counts(env, monkeypatch):
+    assert pr.saved_month_usd() is None and pr.caps() == (0.75, 5.0)
+    assert not env.runs.exists()                         # looking saves nothing
+    assert pr.set_month_usd("10") == 10.0
+    assert files_under(env.runs) == ["limit.json"]
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 10.0}
+    assert pr.saved_month_usd() == 10.0 and pr.caps() == (0.75, 10.0)
+    monkeypatch.setenv(pr.MONTH_USD_ENV, "20")
+    assert pr.caps() == (0.75, 10.0)                     # the page's value wins over the setting
+    monkeypatch.setenv(pr.MONTH_USD_ENV, "abc")
+    assert pr.caps() == (0.75, 10.0)
+    for text, value in ((" 7.50 ", 7.5), ("50", 50.0), ("50.00", 50.0), ("0.5", 0.5), ("12", 12.0)):
+        assert pr.set_month_usd(text) == value and pr.caps()[1] == value
+    assert pr.overview()["runs"] == [] and pr.next_id(env.runs) == "r0001"
+    assert files_under(env.runs) == ["limit.json"]       # nothing is left beside it
+
+
+def test_a_monthly_limit_of_nothing_switches_the_runs_off(env):
+    assert pr.set_month_usd("0") == 0.0
+    assert "limit for this month" in refused() and pr.overview()["can_run"] is False
+    assert pr.overview()["month_usd"] == 0.0
+
+
+def test_a_bad_monthly_limit_is_refused_and_what_was_saved_stays(env):
+    bad_values = ("", " ", "abc", "-1", "50.01", "51", "1000", "1e1", "5.001", "nan", "inf", "5,50",
+                  "+5", "0x10", "5.", ".5", "5 0", "１０", None)
+    for bad in bad_values:
+        with pytest.raises(pr.Refused) as caught:
+            pr.set_month_usd(bad)
+        assert "from 0 to 50.00" in str(caught.value), bad
+    assert not env.runs.exists()
+    pr.set_month_usd("10")
+    for bad in bad_values:
+        with pytest.raises(pr.Refused):
+            pr.set_month_usd(bad)
+    assert pr.caps() == (0.75, 10.0) and files_under(env.runs) == ["limit.json"]
+
+
+def test_a_saved_limit_that_cannot_be_read_stops_everything_until_it_is_saved_again(env):
+    for bad in ("not json", json.dumps({"month_usd": "10"}), json.dumps({"month_usd": -1}),
+                json.dumps({"month_usd": 50.01}), json.dumps({"month_usd": True}), json.dumps({}),
+                json.dumps([10]), json.dumps({"month_usd": None}), '{"month_usd": NaN}'):
+        base._write(str(env.runs / "limit.json"), bad)
+        assert "saved monthly limit cannot be read" in refused(), bad
+        shown = pr.overview()
+        assert shown["can_run"] is False and "saved monthly limit" in shown["problem"]
+        assert shown["month_usd"] is None
+    pr.set_month_usd("8")
+    assert pr.overview()["problem"] == "" and pr.run_note(NOTE, True, transport=good_script()) == "r0001"
 
 
 def test_a_run_stops_before_the_request_that_could_pass_the_notes_limit(env):
@@ -561,7 +674,8 @@ def test_the_list_page_has_the_box_the_limits_and_makes_no_folder(env):
     status, html = base.page(env.client, "/pipeline")
     assert status == 200
     assert '<form method="post" action="/pipeline/run"' in html and 'name="synthetic" value="yes" required' in html
-    assert "0.75 USD for one note and 5.00 USD for all notes; spent so far: 0.0000 USD" in html
+    assert ("Limits: 0.75 USD for one note and 5.00 USD for all notes started in one month. "
+            "This month (2099-03): 0.0000 USD spent. All time: 0.0000 USD.") in html
     assert "claude-opus-5-5" in html and "This costs money" in html
     assert "Your runs" not in html and 'id="run-go">Run the pipeline</button>' in html
     assert html.count('type="radio" name="effort"') == 2
@@ -602,7 +716,7 @@ def test_the_run_is_then_listed_with_its_status_and_cost(env, monkeypatch):
     assert "Your runs" in html and 'href="/pipeline/runs/r0001"' in html
     assert "Clinic note, invented for a test" in html
     assert '<span class="tag ok">complete</span>' in html and "0.0280" in html
-    assert "spent so far: 0.0280 USD" in html
+    assert "This month (2099-03): 0.0280 USD spent. All time: 0.0280 USD." in html
     monkeypatch.setattr(pr, "_TRANSPORT", good_script())
     post(env, note="<b>Bold</b> first line of an invented note\n" + NOTE)
     _status, html = base.page(env.client, "/pipeline")
@@ -670,13 +784,15 @@ def test_a_form_sent_from_another_sites_page_is_refused(env, monkeypatch):
     assert status == 303
 
 
-def test_the_button_is_off_when_the_total_is_reached(env):
+def test_the_button_is_off_when_the_months_limit_is_reached(env):
     seed_ledger(env, "r0001", 4.5)
+    seed_ledger(env, "r0002", 30.0, month="2099-02")      # another month's notes do not count
     _status, html = base.page(env.client, "/pipeline")
-    assert 'id="run-go" disabled>' in html and "the limit for all notes is reached" in html
-    assert "MEDCODE_PIPELINE_TOTAL_USD" in html
+    assert 'id="run-go" disabled>' in html and "the limit for this month is reached" in html
+    assert "This month (2099-03): 4.5000 USD spent. All time: 34.5000 USD." in html
+    assert "MEDCODE_PIPELINE" not in html and "Raise it below, or wait for the next month." in html
     status, _location, html = post(env)
-    assert status == 400 and "limit for all notes" in html
+    assert status == 400 and "limit for this month" in html
 
 
 def test_a_run_that_was_stopped_shows_why_on_its_page(env, monkeypatch):
@@ -745,6 +861,286 @@ def test_two_posts_at_once_run_one_note(env, monkeypatch):
     assert running["status"] == "running" and "being run now" in shown
     assert pr.overview()["runs"][0]["status"] == "complete" and pr._RUNNING is None
     assert results == [303] and [r["id"] for r in pr.overview()["runs"]] == ["r0001"]
+
+
+# ── the monthly limit on the page ────────────────────────────────────────────
+
+def post_limit(env, value, headers=None):
+    data = {} if value is None else {"month_usd": value}
+    reply = env.client.post("/pipeline/limit", data=data, headers=headers or {})
+    return reply.status_code, reply.headers.get("Location"), reply.get_data(as_text=True)
+
+
+def test_the_page_has_a_box_for_the_monthly_limit_with_the_limit_in_it(env):
+    _status, html = base.page(env.client, "/pipeline")
+    assert '<form method="post" action="/pipeline/limit" class="runline" id="limit-form">' in html
+    assert ('<input class="money" type="number" name="month_usd" min="0" max="50.00" step="0.01" '
+            'value="5.00" required>') in html
+    assert "From 0 to 50.00 USD" in html and "first of each month" in html
+    assert "not saved" not in html and not env.runs.exists()
+
+
+def test_saving_a_monthly_limit_on_the_page_changes_it(env):
+    status, location, _html = post_limit(env, "12.5")
+    assert (status, location) == (303, "/pipeline")
+    _status, html = base.page(env.client, "/pipeline")
+    assert 'value="12.50" required>' in html and "12.50 USD for all notes started in one month" in html
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 12.5}
+
+
+def test_raising_the_limit_on_the_page_puts_the_button_back_on(env, monkeypatch):
+    seed_ledger(env, "r0001", 4.5)
+    assert 'id="run-go" disabled>' in base.page(env.client, "/pipeline")[1]
+    post_limit(env, "6")
+    html = base.page(env.client, "/pipeline")[1]
+    assert 'id="run-go">Run the pipeline</button>' in html and "limit for this month is reached" not in html
+    monkeypatch.setattr(pr, "_TRANSPORT", good_script())
+    assert post(env)[0] == 303
+
+
+def test_a_bad_limit_on_the_page_is_not_saved_and_the_page_says_why(env):
+    post_limit(env, "10")
+    for bad in ("abc", "51", "-1", "", "5.001", None):
+        status, _location, html = post_limit(env, bad)
+        assert status == 400 and '<span class="tag miss">not saved</span>' in html, bad
+        assert "from 0 to 50.00" in html and 'value="10.00" required>' in html
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 10.0}
+    assert '<span class="tag miss">not run</span>' not in html      # it is not shown as a refused note
+
+
+def test_a_limit_sent_from_another_sites_page_is_not_saved(env):
+    for headers in ({"Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Site": "same-site"},
+                    {"Origin": "http://elsewhere.invalid"}, {"Origin": "null"}):
+        status, _location, html = post_limit(env, "50", headers=headers)
+        assert status == 400 and "did not come from this app" in html, headers
+    assert not env.runs.exists()
+    assert post_limit(env, "50", headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost"})[0] == 303
+
+
+def test_without_medcode_eval_no_limit_is_saved(env, monkeypatch):
+    monkeypatch.delenv(ps.ENV_VAR)
+    status, _location, html = post_limit(env, "10")
+    assert status == 200 and "cannot find medcode-eval" in html and not env.runs.exists()
+
+
+def test_only_a_forms_post_saves_a_limit(env):
+    assert env.client.get("/pipeline/limit").status_code in (404, 405)
+    assert env.client.get("/pipeline/limit?month_usd=10").status_code in (404, 405)
+    assert not env.runs.exists()
+
+
+def test_a_saved_limit_that_cannot_be_read_is_said_on_the_page_and_can_be_saved_again(env):
+    base._write(str(env.runs / "limit.json"), "not json")
+    _status, html = base.page(env.client, "/pipeline")
+    assert '<span class="tag warn">cannot run</span> The saved monthly limit cannot be read' in html
+    assert 'id="run-go" disabled>' in html and 'name="month_usd" min="0" max="50.00" step="0.01" value="" required>' in html
+    assert post_limit(env, "5")[0] == 303
+    assert 'id="run-go">Run the pipeline</button>' in base.page(env.client, "/pipeline")[1]
+
+
+# ── a note sent by the main page: the route and what it answers ──────────────
+
+def post_json(env, body, headers=None, form=None):
+    if form is None:
+        reply = env.client.post("/pipeline/run.json", json=body, headers=headers or {})
+    else:
+        reply = env.client.post("/pipeline/run.json", data=form, headers=headers or {})
+    return reply.status_code, reply.get_json()
+
+
+def test_a_note_sent_by_the_main_page_is_run_and_answered_with_a_summary(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    status, answer = post_json(env, {"note": NOTE, "synthetic": True})
+    assert status == 200 and sorted(answer) == ["html", "ok", "run_id", "url"]
+    assert answer["ok"] is True and answer["run_id"] == "r0001" and answer["url"] == "/pipeline/runs/r0001"
+    html = answer["html"]
+    assert "<b>Pipeline run r0001</b> · claude-opus-5-5 · effort high · cost 0.0280 USD · complete" in html
+    assert '<span class="pl-c">U90.1</span> Invented condition, right side' in html
+    assert '<div class="pl-ev">Assessment: Invented condition, side stated as left</div>' in html
+    assert "<b>Invented topic</b>: Please document it." in html
+    assert "Review points: 1" in html and "Another coder could decide otherwise." not in html
+    assert '<a href="/pipeline/runs/r0001" target="_blank" rel="noopener">Open the full run</a>' in html
+    assert "Not scored" in html and "Invented code set 2099" in html
+    assert "not in the note word for word" not in html and "not in the code set" not in html
+    assert len(script.calls) == 2
+    assert [call["body"]["output_config"] for call in script.calls] == [{"effort": "high"}] * 2
+    assert NOTE in script.calls[0]["body"]["messages"][0]["content"]
+    assert 'href="/pipeline/runs/r0001"' in base.page(env.client, "/pipeline")[1]     # and it is listed
+
+
+def test_the_summary_escapes_what_the_run_holds(env, monkeypatch):
+    final = dict(FINAL, queries=[{"topic": "<b>Topic</b>", "missing": "", "question": "<script>alert(3)</script>"}],
+                 final_codes=[{"code": "U90.1<i>", "evidence": "Assessment: <u>Invented</u>"}])
+    monkeypatch.setattr(pr, "_TRANSPORT", Script(api_reply(FIRST), api_reply(final)))
+    _status, answer = post_json(env, {"note": NOTE, "synthetic": True})
+    html = answer["html"]
+    assert "&lt;b&gt;Topic&lt;/b&gt;" in html and "&lt;script&gt;alert(3)&lt;/script&gt;" in html
+    assert "U90.1&lt;i&gt;" in html and "&lt;u&gt;Invented&lt;/u&gt;" in html
+    assert html.count('<span class="pl-warn">not in the note word for word</span>') == 1
+    for raw in ("<b>Topic", "<script", "<i>", "<u>"):
+        assert raw not in html
+
+
+def test_a_summary_names_a_code_the_code_set_does_not_have_and_no_query(env, monkeypatch):
+    final = {"final_codes": [{"code": "U99.9", "evidence": ""}], "queries": []}
+    monkeypatch.setattr(pr, "_TRANSPORT", Script(api_reply(FIRST), api_reply(final)))
+    html = post_json(env, {"note": NOTE, "synthetic": True})[1]["html"]
+    assert '<span class="pl-c">U99.9</span> <span class="pl-warn">not in the code set</span>' in html
+    assert "None raised." in html and "pl-ev" not in html and "Review points" not in html
+    monkeypatch.setattr(pr, "_TRANSPORT", Script(api_reply(FIRST), api_reply({"final_codes": [], "queries": []})))
+    html = post_json(env, {"note": NOTE + "\nAddendum: none.", "synthetic": True})[1]["html"]
+    assert "No final code." in html
+
+
+def test_without_the_tick_the_main_pages_note_is_not_run(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    for body in ({"note": NOTE}, {"note": NOTE, "synthetic": False}, {"note": NOTE, "synthetic": "yes"},
+                 {"note": NOTE, "synthetic": 1}, {"note": NOTE, "synthetic": "true"}):
+        status, answer = post_json(env, body)
+        assert status == 400 and answer == {"ok": False, "problem": answer["problem"]}, body
+        assert "only synthetic notes" in answer["problem"]
+    assert script.calls == [] and not env.runs.exists()
+
+
+def test_a_request_that_is_not_the_main_pages_own_is_refused(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    status, answer = post_json(env, None, form={"note": NOTE, "synthetic": "yes"})    # a form, as another page could send
+    assert status == 400 and answer["ok"] is False and "not this app's own" in answer["problem"]
+    for body in ([NOTE], "text", 5, None):
+        status, answer = post_json(env, body)
+        assert status == 400 and answer["ok"] is False, body
+    reply = env.client.post("/pipeline/run.json", data=json.dumps({"note": NOTE, "synthetic": True}),
+                            content_type="text/plain")              # JSON, but not sent as JSON
+    assert reply.status_code == 400 and "not this app's own" in reply.get_json()["problem"]
+    for body in ({"note": 123, "synthetic": True}, {"note": None, "synthetic": True}, {"synthetic": True},
+                 {"note": ["a"] * 50, "synthetic": True}):
+        status, answer = post_json(env, body)
+        assert status == 400 and "too short" in answer["problem"], body
+    for headers in ({"Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Site": "same-site"},
+                    {"Origin": "http://elsewhere.invalid"}, {"Origin": "null"}):
+        status, answer = post_json(env, {"note": NOTE, "synthetic": True}, headers=headers)
+        assert status == 400 and "did not come from this app" in answer["problem"], headers
+    assert script.calls == [] and not env.runs.exists()
+    assert env.client.get("/pipeline/run.json").status_code in (404, 405)
+    status, _answer = post_json(env, {"note": NOTE, "synthetic": True},
+                                headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost"})
+    assert status == 200
+
+
+def test_the_main_pages_note_runs_at_high_unless_another_offered_effort_is_sent(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    status, answer = post_json(env, {"note": NOTE, "synthetic": True, "effort": "medium"})
+    assert status == 200 and "effort medium" in answer["html"]
+    assert [call["body"]["output_config"] for call in script.calls] == [{"effort": "medium"}] * 2
+    for bad in ("max", "", "HIGH", 5, ["high"]):
+        status, answer = post_json(env, {"note": NOTE, "synthetic": True, "effort": bad})
+        assert status == 400 and "Choose the effort" in answer["problem"], bad
+    assert len(script.calls) == 2
+
+
+def test_the_main_pages_note_is_under_the_same_rules_and_limits(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    status, answer = post_json(env, {"note": base.NOTE_GAP, "synthetic": True})
+    assert status == 400 and "test case c-x-001" in answer["problem"]
+    status, answer = post_json(env, {"note": "too short", "synthetic": True})
+    assert status == 400 and "too short" in answer["problem"]
+    seed_ledger(env, "r0001", 4.5)
+    status, answer = post_json(env, {"note": NOTE, "synthetic": True})
+    assert status == 400 and "limit for this month" in answer["problem"]
+    assert script.calls == []
+
+
+def test_a_run_from_the_main_page_that_ends_badly_says_so_in_the_summary(env, monkeypatch):
+    monkeypatch.setattr(pr, "_TRANSPORT", Script(401))
+    status, answer = post_json(env, {"note": NOTE, "synthetic": True})
+    assert status == 200 and answer["ok"] is True
+    html = answer["html"]
+    assert "· aborted</div>" in html and '<div class="pl-line pl-warn">HTTP 401' in html and KEY not in html
+    assert "Final codes" not in html and "Provider queries" not in html
+    assert 'href="/pipeline/runs/r0001"' in html
+    monkeypatch.setattr(pr, "_TRANSPORT", Script(api_reply(FIRST, 1000, 25000), api_reply(FINAL)))
+    html = post_json(env, {"note": NOTE, "synthetic": True})[1]["html"]
+    assert "· stopped by limit</div>" in html and "spending stop" in html and "cost 0.5040 USD" in html
+
+
+def test_without_medcode_eval_the_main_pages_note_is_not_run(env, monkeypatch):
+    script = good_script()
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    monkeypatch.delenv(ps.ENV_VAR)
+    status, answer = post_json(env, {"note": NOTE, "synthetic": True})
+    assert status == 503 and answer["ok"] is False and "cannot find medcode-eval" in answer["problem"]
+    assert script.calls == [] and not env.runs.exists()
+
+
+# ── the box under an answer on the main page ─────────────────────────────────
+
+def index_text():
+    with open(os.path.join(BASE_DIR, "templates", "index.html"), encoding="utf-8") as f:
+        return f.read()
+
+
+def js_function(page, name):
+    """The text of one top-level function of the page's script."""
+    found = re.search(r"\n(?:async )?function %s\(.*?\n}\n" % re.escape(name), page, re.S)
+    assert found, name
+    return found.group(0)
+
+
+def test_the_main_page_is_drawn_without_the_rest_of_the_app_and_names_the_route():
+    app = ps.create_app()
+    with app.test_request_context("/"):
+        page = flask.render_template("index.html")
+    assert page.count("fetch('/pipeline/run.json', {") == 1 and page.count('href="/pipeline"') == 1
+    names = set(re.findall(r"url_for\('pipeline_screen\.(\w+)'\)", index_text()))
+    assert names == {"pipeline_list", "pipeline_run_note_json"}
+    assert {"pipeline_screen." + n for n in names} <= set(app.view_functions)
+
+
+def test_an_answer_has_a_pipeline_button_when_the_text_it_replied_to_is_known():
+    page = index_text()
+    actions = page[page.index('<div class="msg-actions">'):page.index("div.dataset.response    = raw;")]
+    button = ("${originalQuery ? `<button class=\"act-btn\" onclick=\"flashBtn(this); "
+              "togglePipelineBox('${msgId}')\"")
+    assert actions.count(button) == 1 and page.count(button) == 1
+    assert actions.index("saveScenario('${msgId}')") < actions.index(button)
+    assert page.count("togglePipelineBox(") == 2             # the button and the function
+
+
+def test_the_box_shows_the_note_as_text_and_starts_with_the_button_off():
+    box = js_function(index_text(), "togglePipelineBox")
+    assert "const note = div.dataset.query || '';" in box
+    assert box.count('<input type="checkbox" class="pl-tick"> This note is synthetic. It describes no real patient.') == 1
+    assert '<button class="act-btn pl-go" disabled>Run the pipeline</button>' in box
+    assert "go.disabled = !tick.checked || box.dataset.running === '1';" in box
+    assert "box.querySelector('.pl-note').textContent = " in box and "${note" not in box
+    assert "This costs money" in box and "effort high" in box
+    assert "go.addEventListener('click', () => runPipelineNote(box, note));" in box
+
+
+def test_the_box_sends_the_note_only_with_the_tick_and_asks_for_the_tick_again():
+    page = index_text()
+    run = js_function(page, "runPipelineNote")
+    guard = "if (!tick.checked || box.dataset.running === '1') return;"
+    send = "body: JSON.stringify({ note: note, synthetic: true }),"
+    assert run.count(guard) == 1 and run.count(send) == 1 and run.index(guard) < run.index("fetch(")
+    assert run.count("fetch(") == 1 and "{{ url_for('pipeline_screen.pipeline_run_note_json') }}" in run
+    assert "method: 'POST'" in run and "headers: { 'Content-Type': 'application/json' }" in run
+    assert run.index("fetch(") < run.index("tick.checked = false;")
+    assert page.count("pipeline_run_note_json") == 1 and page.count("synthetic: true") == 1
+
+
+def test_the_box_shows_the_apps_summary_and_a_reason_as_plain_text():
+    page = index_text()
+    run = js_function(page, "runPipelineNote")
+    assert run.count("out.innerHTML = data.html;") == 1 and page.count(".innerHTML = data.html") == 1
+    assert "if (data.ok === true && typeof data.html === 'string')" in run
+    assert "out.textContent = 'Not run: ' + " in run
+    assert "Look at the Pipeline page before you run the note again" in run
 
 
 # ── on a real medcode-eval, with scripted replies in the place of the API ────
@@ -831,3 +1227,22 @@ def test_real_a_real_test_case_is_refused(real_env):
         pr.run_note(note, True, transport=script)
     assert "test case c-ed-002" in str(caught.value) and script.calls == []
     assert not real_env.runs.exists()
+
+
+@real
+def test_real_the_summary_for_the_main_page_has_the_real_titles_and_the_month_is_noted(real_env, monkeypatch):
+    codes = _real_gold()
+    final = {"final_codes": [{"code": c, "evidence": "Assessment: first invented statement of the provider."}
+                             for c in codes], "dropped": [], "queries": [], "review_points": []}
+    script = Script(api_reply(json.dumps(codes), 1200, 300), api_reply(json.dumps(final), 5000, 900))
+    monkeypatch.setattr(pr, "_TRANSPORT", script)
+    before = base.listing(REAL_DIR)
+    reply = real_env.client.post("/pipeline/run.json", json={"note": REAL_NOTE, "synthetic": True})
+    answer = reply.get_json()
+    assert reply.status_code == 200 and answer["ok"] is True and len(script.calls) == 2
+    run_id, html = answer["run_id"], answer["html"]
+    assert json.loads((real_env.runs / run_id / "started.json").read_text()) == {"month": MONTH}
+    assert "effort high" in html and "· complete</div>" in html and "not in the code set" not in html
+    assert html.count('<span class="pl-c">') == len(codes) and "ICD-10-CM" in html
+    assert pr.overview()["month_spent"] == pytest.approx((1200 * 4 + 300 * 20 + 5000 * 4 + 900 * 20) / 1e6)
+    assert base.listing(REAL_DIR) == before             # nothing was written into medcode-eval

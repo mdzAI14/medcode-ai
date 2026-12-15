@@ -406,6 +406,25 @@
   .act-btn.flag  { background: var(--red-bg);  border-color: rgba(196,112,112,0.3); color: var(--red); }
   .act-btn.saved { background: var(--teal-bg); color: var(--teal); border-color: var(--teal); cursor: default; }
 
+  /* Pipeline box under an answer */
+  .pl-box {
+    margin-top: 8px; padding: 10px 12px; max-width: 680px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface); font-size: 12px;
+    color: var(--text2); line-height: 1.6;
+  }
+  .pl-box label { display: block; cursor: pointer; }
+  .pl-box a { color: var(--teal); }
+  .pl-line { margin-bottom: 6px; }
+  .pl-note, .pl-small, .pl-ev { font-size: 11px; color: var(--text3); }
+  .pl-go { display: inline-flex; }
+  .pl-go:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pl-wait { margin-left: 8px; color: var(--amber); }
+  .pl-result { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .pl-head { margin-top: 8px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); }
+  .pl-code { margin-bottom: 4px; color: var(--text); }
+  .pl-c { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; color: var(--accent); }
+  .pl-warn { color: var(--amber); }
+
   /* Typing */
   .typing { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: bounce 1.3s infinite; }
@@ -1631,6 +1650,7 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
           : `<button class="act-btn flag" disabled title="Save this case first" style="opacity:0.4;cursor:not-allowed">🚩 Flag</button>`; })()}
         <button class="act-btn" onclick="flashBtn(this); copyMsg('${msgId}', this)">📋 Copy</button>
         <button class="act-btn save" onclick="flashBtn(this); saveScenario('${msgId}')">💾 Save</button>
+        ${originalQuery ? `<button class="act-btn" onclick="flashBtn(this); togglePipelineBox('${msgId}')" title="Run this note through the pipeline of medcode-eval">⇢ Pipeline</button>` : ''}
       </div>
     </div>`;
 
@@ -3283,6 +3303,60 @@ function discardCase() {
   div.textContent = 'Case discarded — not saved.';
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── Pipeline box under an answer ───────────────────────────────────────────────
+// Sends the text an answer replied to through the pipeline of medcode-eval
+// (the Pipeline page's "Run a note"). Nothing runs by itself: every run is one
+// tick and one click. What comes back is a summary the app has drawn itself.
+function togglePipelineBox(msgId) {
+  const div = document.getElementById(msgId);
+  if (!div) return;
+  let box = div.querySelector('.pl-box');
+  if (box) { box.hidden = !box.hidden; return; }
+  const note = div.dataset.query || '';
+  box = document.createElement('div');
+  box.className = 'pl-box';
+  box.innerHTML = `
+    <div class="pl-line">Run the text this answer replied to through the pipeline of medcode-eval: codes with the passage of the note each one rests on, and provider queries.</div>
+    <div class="pl-line pl-note"></div>
+    <label class="pl-line"><input type="checkbox" class="pl-tick"> This note is synthetic. It describes no real patient.</label>
+    <div class="pl-line"><button class="act-btn pl-go" disabled>Run the pipeline</button><span class="pl-wait"></span></div>
+    <div class="pl-line pl-small">This costs money: several model calls with this app's API key, at effort high, under the limits shown on the Pipeline page. The note is kept in this app's runs folder.</div>
+    <div class="pl-out"></div>`;
+  box.querySelector('.pl-note').textContent = 'The note: ' + (note.length > 200 ? note.slice(0, 200) + ' …' : note);
+  const tick = box.querySelector('.pl-tick'), go = box.querySelector('.pl-go');
+  tick.addEventListener('change', () => { go.disabled = !tick.checked || box.dataset.running === '1'; });
+  go.addEventListener('click', () => runPipelineNote(box, note));
+  div.querySelector('.msg-actions').after(box);
+}
+
+async function runPipelineNote(box, note) {
+  const tick = box.querySelector('.pl-tick'), go = box.querySelector('.pl-go');
+  const wait = box.querySelector('.pl-wait'), out = box.querySelector('.pl-out');
+  if (!tick.checked || box.dataset.running === '1') return;
+  box.dataset.running = '1';
+  go.disabled = true; tick.disabled = true;
+  wait.textContent = 'Running. This takes a minute or more; keep this tab open.';
+  out.textContent = '';
+  try {
+    const res = await fetch('{{ url_for('pipeline_screen.pipeline_run_note_json') }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: note, synthetic: true }),
+    });
+    const data = await res.json();
+    if (data.ok === true && typeof data.html === 'string') {
+      out.innerHTML = data.html;
+    } else {
+      out.textContent = 'Not run: ' + (data.problem || 'the app gave no reason.');
+    }
+  } catch (err) {
+    out.textContent = 'No answer came back from the app, so it is not known here whether the note was run. Look at the Pipeline page before you run the note again.';
+  }
+  wait.textContent = '';
+  box.dataset.running = '';
+  tick.checked = false; tick.disabled = false;
 }
 
 function copyMsg(msgId, btn) {

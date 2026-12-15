@@ -21,8 +21,14 @@ Rules, all checked before anything is sent:
   is not run on its own test set.
 - Two limits in US dollars. A note may cost up to NOTE_USD (the run stops
   before a request that could pass it; medcode-eval's ledger does that), and
-  all notes together up to TOTAL_USD: a note is not started unless the
-  whole per-note limit still fits under the total.
+  all notes started in one calendar month together up to the monthly limit:
+  a note is not started unless the whole per-note limit still fits under
+  what is left of the month. The monthly limit is the one saved on the page
+  (0 to MONTH_USD_MAX, kept in LIMIT_FILE of the runs folder), else the
+  setting MONTH_USD_ENV, else MONTH_USD_DEFAULT. A run counts in the month
+  it was started in, by this machine's date, noted in its folder before
+  anything is sent; a run with no such note counts in the sum of all time
+  only.
 - One note at a time.
 - The effort of a run is one of EFFORTS, chosen on the page. Anything else
   is refused.
@@ -36,6 +42,7 @@ Everything a run writes goes into one folder per note under RUNS_DIR
 another place); git ignores it.
 """
 
+import datetime
 import importlib
 import json
 import os
@@ -64,8 +71,11 @@ PRICE_OUT = 20.0
 
 NOTE_USD_ENV = "MEDCODE_PIPELINE_NOTE_USD"
 NOTE_USD_DEFAULT = 0.75
-TOTAL_USD_ENV = "MEDCODE_PIPELINE_TOTAL_USD"
-TOTAL_USD_DEFAULT = 5.00
+MONTH_USD_ENV = "MEDCODE_PIPELINE_MONTH_USD"
+MONTH_USD_DEFAULT = 5.00
+MONTH_USD_MAX = 50.00           # the most the page takes as a monthly limit
+LIMIT_FILE = "limit.json"       # in the runs folder: the monthly limit saved on the page
+STARTED_FILE = "started.json"   # in a run's folder: the month the run was started in
 RUNS_DIR_ENV = "MEDCODE_PIPELINE_RUNS_DIR"
 RUNS_DIR_DEFAULT = Path(__file__).resolve().parent / "pipeline_runs"
 
@@ -101,9 +111,48 @@ def _usd(name, default):
     return value
 
 
+def _today():
+    return datetime.date.today()
+
+
+def this_month():
+    """The calendar month of this machine's date, written like 2026-12."""
+    return _today().strftime("%Y-%m")
+
+
+def saved_month_usd():
+    """The monthly limit saved on the page, or None when none was saved. A
+    saved file that does not hold one raises Refused."""
+    path = runs_dir() / LIMIT_FILE
+    if not path.exists():
+        return None
+    value = (_read_json(path) or {}).get("month_usd")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= MONTH_USD_MAX:
+        raise Refused("The saved monthly limit cannot be read. Save it again on the Pipeline page.")
+    return float(value)
+
+
+def set_month_usd(text):
+    """Save the monthly limit typed on the page, and return it. Refused, with
+    nothing saved, unless it is a number from 0 to MONTH_USD_MAX."""
+    raw = text.strip() if isinstance(text, str) else ""
+    if not re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,2})?", raw) or float(raw) > MONTH_USD_MAX:
+        raise Refused("The monthly limit must be a number of US dollars from 0 to %.2f, with at "
+                      "most two decimals (for example 10 or 7.50)." % MONTH_USD_MAX)
+    value = float(raw)
+    folder = runs_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    fresh = folder / (LIMIT_FILE + ".new")
+    _write_json(fresh, {"month_usd": value})
+    os.replace(fresh, folder / LIMIT_FILE)
+    return value
+
+
 def caps():
-    """(the limit for one note, the limit for all notes), in US dollars."""
-    return _usd(NOTE_USD_ENV, NOTE_USD_DEFAULT), _usd(TOTAL_USD_ENV, TOTAL_USD_DEFAULT)
+    """(the limit for one note, the limit for one month), in US dollars."""
+    note_usd = _usd(NOTE_USD_ENV, NOTE_USD_DEFAULT)
+    saved = saved_month_usd()
+    return note_usd, (_usd(MONTH_USD_ENV, MONTH_USD_DEFAULT) if saved is None else saved)
 
 
 def _run_folders(folder):
@@ -127,14 +176,26 @@ def _ledger_total(path):
     return total
 
 
-def spent(folder=None):
-    """What all notes run so far have cost, from their ledgers."""
+def _month(run_dir):
+    """What a run's folder notes as the month the run was started in; None
+    for a run with no such note (one made before months were counted)."""
+    return (_read_json(run_dir / STARTED_FILE) or {}).get("month")
+
+
+def spent(folder=None, month=None):
+    """What the notes have cost, from their ledgers: all of them, or those
+    started in the month given. Every ledger is read either way."""
     folder = runs_dir() if folder is None else folder
+    total = 0.0
     try:
-        return sum(_ledger_total(d / "ledger.jsonl") for d in _run_folders(folder))
+        for run_dir in _run_folders(folder):
+            cost = _ledger_total(run_dir / "ledger.jsonl")
+            if month is None or _month(run_dir) == month:
+                total += cost
     except (OSError, ValueError, KeyError, TypeError):
         raise Refused("A ledger file under %s cannot be read, so what has been spent "
                       "is not known. Nothing is run until that is put right." % folder.name)
+    return total
 
 
 def one_space(text):
@@ -205,17 +266,19 @@ def run_note(text, synthetic, effort=None, transport=None):
     if not isinstance(effort, str) or effort not in EFFORTS:
         raise Refused("Choose the effort for the run: %s." % " or ".join(EFFORTS))
     root = ps.eval_dir()
-    note_usd, total_usd = caps()
+    note_usd, month_usd = caps()
     folder = runs_dir()
     global _RUNNING
     if not _LOCK.acquire(blocking=False):
         raise Refused("Another note is being run. Wait until it has finished.")
     try:
-        already = spent(folder)
-        if already + note_usd > total_usd + 1e-9:
-            raise Refused("The limit for all notes is reached: %.4f of %.2f USD is spent and "
-                          "one note may cost up to %.2f USD. Raise %s to go on."
-                          % (already, total_usd, note_usd, TOTAL_USD_ENV))
+        month = this_month()
+        already = spent(folder, month)
+        if already + note_usd > month_usd + 1e-9:
+            raise Refused("The limit for this month is reached: %.4f of %.2f USD is spent in %s "
+                          "and one note may cost up to %.2f USD. Raise the monthly limit on the "
+                          "Pipeline page to go on, or wait for the next month."
+                          % (already, month_usd, month, note_usd))
         if not os.environ.get(KEY_ENV):
             raise Refused("This app has no API key in its environment (%s)." % KEY_ENV)
         with ps._no_bytecode():
@@ -233,12 +296,13 @@ def run_note(text, synthetic, effort=None, transport=None):
                                _TRANSPORT if transport is None else transport, effort)
             _RUNNING = run_id
             (run_dir / "cases").mkdir(parents=True)
+            _write_json(run_dir / STARTED_FILE, {"month": month})
             (run_dir / "cases" / (run_id + ".md")).write_text(
                 "---\nid: %s\norigin: pasted into the Pipeline screen of MedCode AI; "
                 "synthetic by the page's rule\n---\n%s\n" % (run_id, note), encoding="utf-8")
             ledger = spend.Ledger(run_dir / "ledger.jsonl", PRICE_IN, PRICE_OUT, note_usd, run_id)
             outcome = {"id": run_id, "model": MODEL, "effort": effort, "note_usd": note_usd,
-                       "total_usd": total_usd, "status": "failed", "message": ""}
+                       "month": month, "month_usd": month_usd, "status": "failed", "message": ""}
             try:
                 pipeline.run(run_dir, run_dir, backend, ledger=ledger)
                 if (run_dir / "records" / (run_id + ".json")).is_file():
@@ -309,11 +373,11 @@ def _first_line(run_dir):
 
 
 def overview():
-    """What the list page shows: the limits, what is spent, and the runs,
-    newest first. It reads only; it makes no folder."""
-    out = {"model": MODEL, "runs": [], "problem": "", "note_usd": None, "total_usd": None,
+    """What the list page shows: the limits, what is spent this month and in
+    all, and the runs, newest first. It reads only; it makes no folder."""
+    out = {"model": MODEL, "runs": [], "problem": "", "note_usd": None, "month_usd": None,
+           "month": this_month(), "month_spent": None, "month_max": MONTH_USD_MAX,
            "spent": None, "can_run": False, "min_chars": MIN_CHARS, "max_chars": MAX_CHARS,
-           "total_env": TOTAL_USD_ENV, "note_env": NOTE_USD_ENV,
            "efforts": list(EFFORTS), "effort_default": EFFORT_DEFAULT, "effort_measured": EFFORT}
     folder = runs_dir()
     for run_dir in reversed(_run_folders(folder)):
@@ -326,9 +390,10 @@ def overview():
             "final_codes": [f.get("code", "") for f in record.get("final_codes") or []],
             "queries": len(record.get("queries") or [])})
     try:
-        out["note_usd"], out["total_usd"] = caps()
+        out["note_usd"], out["month_usd"] = caps()
         out["spent"] = spent(folder)
-        out["can_run"] = out["spent"] + out["note_usd"] <= out["total_usd"] + 1e-9
+        out["month_spent"] = spent(folder, out["month"])
+        out["can_run"] = out["month_spent"] + out["note_usd"] <= out["month_usd"] + 1e-9
     except Refused as exc:
         out["problem"] = str(exc)
     return out

@@ -273,19 +273,36 @@ This part calls a model and costs money, so it has limits:
   the stored run was measured. A run at `high` lets the model think longer
   and costs more; it is not a repeat of that measurement, and its page says
   so. Every run's page and the list of runs show the effort it was made at.
-- One note may cost up to 0.75 USD and all notes together up to 5.00 USD. A
-  run stops before a request that could pass the note's limit, and a note is
-  not started unless its whole limit still fits under the total. Change the
-  two with `MEDCODE_PIPELINE_NOTE_USD` and `MEDCODE_PIPELINE_TOTAL_USD`.
+- One note may cost up to 0.75 USD, and all notes started in one calendar
+  month together up to the monthly limit, 5.00 USD to begin with. A run stops
+  before a request that could pass the note's limit, and a note is not
+  started unless its whole limit still fits under what is left of the month.
+  The monthly limit is changed on the page itself, from 0 to 50.00 USD (0
+  switches the runs off), and the value saved there is kept in the runs
+  folder. The count starts again at nothing on the first of each month, by
+  this machine's date; the page shows what this month and all notes together
+  have cost. `MEDCODE_PIPELINE_NOTE_USD` changes the limit for a note, and
+  `MEDCODE_PIPELINE_MONTH_USD` the monthly limit the page starts with. A run
+  made before months were counted carries no month and counts in the
+  all-time sum only.
 - Synthetic notes only, never a real patient's. The page cannot check that;
   the rule is the user's to keep. A note that is one of medcode-eval's own
   test cases is refused.
 - Diagnosis codes only, for ICD-10-CM FY2027.
-- One note at a time, and only from the app's own page.
+- One note at a time, and only from the app's own pages.
 - What a run writes (the note, the record, the text of the model's replies
   and the ledger of its cost) stays in `pipeline_runs/` beside the app, which
   git ignores; `MEDCODE_PIPELINE_RUNS_DIR` names another place. Nothing is
   written into medcode-eval.
+
+The coding assistant on the main page has the same thing as a button. Under
+an answer, **Pipeline** opens a small box that sends the text that answer
+replied to through the pipeline, after the same tick, at effort `high` and
+under the same limits. The box then shows the final codes with their
+passages, any provider queries and a link to the run's full page. Nothing
+runs by itself: every run is one tick and one click. The two can differ, and
+not only in what they find: the assistant looks codes up in ICD-10-CM FY2026
+and the pipeline in FY2027.
 
 ---
 
@@ -351,6 +368,7 @@ pipeline_screen.py     Pipeline screen: medcode-eval's stored run, and the route
 pipeline_run.py        Run a note: a pasted note through medcode-eval's pipeline, under a spending cap
 model_select.py        The model behind each top-bar button, and how a reply is read
 templates/pipeline.html  Pipeline screen pages (the list, one page per case, one per run of a note)
+templates/pipeline_panel.html  The short summary of a run that the main page shows under an answer
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
 ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)

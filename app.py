@@ -13,6 +13,7 @@ from ncci_checker import ncci_check
 from mednec import determine_medical_necessity, determine_covered_procedures
 from negation import compute_assertion_signature, is_servable, UNPARSEABLE
 from pipeline_screen import bp as pipeline_bp
+from settings_screen import bp as settings_bp
 from model_select import DEFAULT as DEFAULT_MODEL, EFFORT, pick as pick_model, reply_text
 
 load_dotenv()
@@ -20,6 +21,7 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 app.register_blueprint(pipeline_bp)
+app.register_blueprint(settings_bp)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))

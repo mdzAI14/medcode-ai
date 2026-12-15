@@ -273,13 +273,15 @@ This part calls a model and costs money, so it has limits:
   the stored run was measured. A run at `high` lets the model think longer
   and costs more; it is not a repeat of that measurement, and its page says
   so. Every run's page and the list of runs show the effort it was made at.
-- One note may cost up to 0.75 USD, and all notes started in one calendar
-  month together up to the monthly limit, 5.00 USD to begin with. A run stops
+- One note may cost up to its limit, 0.75 USD to begin with, and all notes
+  started in one calendar month together up to the monthly limit, 5.00 USD
+  to begin with. A run stops
   before a request that could pass the note's limit, and a note is not
   started unless its whole limit still fits under what is left of the month.
-  The monthly limit is changed on the page itself, from 0 to 50.00 USD (0
-  switches the runs off), and the value saved there is kept in the runs
-  folder. The count starts again at nothing on the first of each month, by
+  The monthly limit is changed on the page itself or on the Settings page,
+  from 0 to 50.00 USD (0 switches the runs off); the limit for one note on
+  the Settings page, from 0.75 to 3.00 USD. The values saved there are kept
+  in the runs folder. The count starts again at nothing on the first of each month, by
   this machine's date; the page shows what this month and all notes together
   have cost. `MEDCODE_PIPELINE_NOTE_USD` changes the limit for a note, and
   `MEDCODE_PIPELINE_MONTH_USD` the monthly limit the page starts with. A run
@@ -297,12 +299,36 @@ This part calls a model and costs money, so it has limits:
 
 The coding assistant on the main page has the same thing as a button. Under
 an answer, **Pipeline** opens a small box that sends the text that answer
-replied to through the pipeline, after the same tick, at effort `high` and
-under the same limits. The box then shows the final codes with their
+replied to through the pipeline, after the same tick, at the effort set on
+the Settings page (`high` to begin with) and under the same limits. The box then shows the final codes with their
 passages, any provider queries and a link to the run's full page. Nothing
 runs by itself: every run is one tick and one click. The two can differ, and
 not only in what they find: the assistant looks codes up in ICD-10-CM FY2026
 and the pipeline in FY2027.
+
+The open case stays when you leave the main page for the Pipeline page or
+the Settings page and come back, or reload it: the conversation, its codes
+and the summaries of its runs are kept for that browser tab until New Case
+(or until the tab is closed). Nothing of it leaves the browser.
+
+### Settings
+
+`/settings` (the ⚙ Settings button in the top bar) holds the values the app
+opens on, in one form with one Save button:
+
+- for the coding assistant: the output format, the coder role and the model
+  the main page opens on, and goes back to at New Case. A case that is open
+  keeps what it has;
+- for the Pipeline: the effort a run starts on (also what the Pipeline
+  button under an answer sends), the monthly limit and the limit for one
+  note.
+
+Every value is checked before anything is saved; if one cannot be taken,
+nothing is saved and the page says why. The first four are kept in
+`settings.json` beside the app (`MEDCODE_SETTINGS_FILE` names another
+place), the two limits beside the runs; git ignores both. Without a saved
+value the app opens as it always has: Full detail, Outpatient, Opus, effort
+`high`.
 
 ---
 
@@ -369,6 +395,9 @@ pipeline_run.py        Run a note: a pasted note through medcode-eval's pipeline
 model_select.py        The model behind each top-bar button, and how a reply is read
 templates/pipeline.html  Pipeline screen pages (the list, one page per case, one per run of a note)
 templates/pipeline_panel.html  The short summary of a run that the main page shows under an answer
+app_settings.py        The values the app opens on, kept in settings.json
+settings_screen.py     The Settings page (/settings), and the values it gives every page
+templates/settings.html  The Settings page
 negation.py            Assertion-signature / pseudo-negation logic for the cache guard
 ncci_checker.py        PTP bundling + MUE unit-limit checks against ncci.db
 ingest.py              Build the icd10cm_2026 ChromaDB collection (CDC source)

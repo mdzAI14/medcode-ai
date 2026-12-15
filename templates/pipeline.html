@@ -114,6 +114,7 @@
   </div>
   <div class="topbar-right">
     {% if view in ("case", "run") %}<a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}">All cases</a>{% endif %}
+    {% if settings_url %}<a class="tbtn" href="{{ settings_url }}">⚙ Settings</a>{% endif %}
     {% if home_url %}<a class="tbtn" href="{{ home_url }}">Coding assistant</a>{% endif %}
   </div>
 </div>

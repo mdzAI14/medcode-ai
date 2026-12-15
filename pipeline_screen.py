@@ -294,10 +294,22 @@ def _list_page(data, draft="", problem="", effort=None, limit_problem=""):
     The effort that is ticked is the one given when the page offers it, and
     the page's own first choice otherwise."""
     import pipeline_run
-    chosen = effort if effort in pipeline_run.EFFORTS else pipeline_run.EFFORT_DEFAULT
+    chosen = effort if effort in pipeline_run.EFFORTS else _start_effort()
     return render_template("pipeline.html", view="list", data=data, home_url=_home_url(),
                            mine=pipeline_run.overview(), draft=draft, problem=problem, chosen=chosen,
                            limit_problem=limit_problem)
+
+
+def _start_effort():
+    """The effort the box starts on: the one saved on the Settings page, else
+    the page's own first choice."""
+    import pipeline_run
+    try:
+        import app_settings
+        value = app_settings.start_values().get("effort")
+    except Exception:
+        value = None
+    return value if value in pipeline_run.EFFORTS else pipeline_run.EFFORT_DEFAULT
 
 
 @bp.route("/pipeline/<case_id>")

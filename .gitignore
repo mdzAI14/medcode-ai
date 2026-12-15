@@ -21,6 +21,8 @@ data/*
 logs/
 # Notes run through the pipeline from the Pipeline screen: local, never for the repository
 pipeline_runs/
+# The values saved on the Settings page: local, never for the repository
+settings.json
 
 # Env / secrets
 .env

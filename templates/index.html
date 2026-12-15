@@ -861,6 +861,7 @@
   </div>
   <div class="topbar-right">
     <a class="tbtn" href="{{ url_for('pipeline_screen.pipeline_list') }}" style="text-decoration:none" title="The stored pipeline run from medcode-eval">⇢ Pipeline</a>
+    {% if settings_url %}<a class="tbtn" href="{{ settings_url }}" style="text-decoration:none" title="The values the app opens on">⚙ Settings</a>{% endif %}
     <button class="tbtn" onclick="newCase()">＋ New Case</button>
     <button class="tbtn" id="btn-bank" onclick="toggleScenarioPanel(this)">📁 Scenarios (<span id="sc-count">0</span>)</button>
     <button class="tbtn" onclick="openCorrectionsModal()" id="btn-corrections" title="View flagged &amp; corrected responses">🔖 Corrections (<span id="corr-count">0</span>)</button>
@@ -1140,6 +1141,10 @@ let currentCaseId = null;    // set when viewing/re-finalizing an already-saved 
 let qrDescMap     = {};      // accumulated Quick Reference code->desc map across the whole case
 let caseHasUnparsedResponse  = false; // true if any turn in this case had codeset_parsed === false
 let caseHasTruncatedResponse = false; // true if any live turn in this case had truncated === true (more specific than caseHasUnparsedResponse)
+// What the page opens on: the values saved on the Settings page. {} when the
+// app runs without that page; the built-in values above then stay.
+const START = {{ (medcode_start or {}) | tojson }};
+let msgSeq = 0;              // makes every message's id unique, also when several are drawn at once
 
 const ROLE_CONFIG = {
   outpatient: {
@@ -1422,7 +1427,7 @@ function fillQuery(text) {
 }
 function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendQuery(); } }
 function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,140)+'px'; }
-function newCase() { history = []; caseActive = false; caseCodes = []; caseHasUnparsedResponse = false; caseHasTruncatedResponse = false; document.getElementById('finalize-bar').style.display = 'none'; location.reload(); }
+function newCase() { forgetCase(); history = []; caseActive = false; caseCodes = []; caseHasUnparsedResponse = false; caseHasTruncatedResponse = false; document.getElementById('finalize-bar').style.display = 'none'; location.reload(); }
 
 // ── Scenarios panel toggle ────────────────────────────────────────────────────
 function toggleScenarioPanel(btn) {
@@ -1544,6 +1549,7 @@ async function sendQuery() {
 
   isLoading = false;
   document.getElementById('send-btn').disabled = false;
+  keepCase();
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
@@ -1556,6 +1562,7 @@ function appendMsg(role, text) {
     <div class="bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
+  record({ t: 'msg', role, text });
   return div;
 }
 
@@ -1575,7 +1582,7 @@ function appendTyping() {
 
 function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, similarity, source, servedBy, rawResponse, codeFlags, billableCheck) {
   const msgs  = document.getElementById('messages');
-  const msgId = 'msg-' + Date.now();
+  const msgId = 'msg-' + Date.now() + '-' + (++msgSeq);
   const div   = document.createElement('div');
   div.className = 'msg ai'; div.id = msgId;
 
@@ -1665,6 +1672,7 @@ function appendAIMsg(raw, codes, originalQuery, ragUsed, ragCodes, fromCache, si
   div.dataset.rawResponse = rawResponse ?? raw;
   div.dataset.query      = originalQuery;
   div.dataset.codes    = JSON.stringify(codes);
+  div.dataset.log      = record({ t: 'ai', a: Array.prototype.slice.call(arguments) });
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
 
@@ -2310,6 +2318,7 @@ async function loadCase(c) {
 
   const msgs = document.getElementById('messages');
   msgs.innerHTML = '';
+  forgetCase();
 
   conversation.forEach(m => {
     if (m.role === 'user') {
@@ -2337,6 +2346,7 @@ async function loadCase(c) {
 
   document.getElementById('finalize-bar').style.display = 'flex';
   msgs.scrollTop = msgs.scrollHeight;
+  keepCase();
 }
 
 function renderFinalizedBanner(codes) {
@@ -2354,6 +2364,7 @@ function renderFinalizedBanner(codes) {
   div.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px;">FINALIZED CODESET — this is what was actually saved for this case</div>
     <div class="code-chips">${chips}</div>`;
   msgs.insertBefore(div, msgs.firstChild);
+  record({ t: 'banner', codes });
 }
 
 function buildCaseItemEl(c, folderId) {
@@ -3270,12 +3281,7 @@ async function saveCase() {
       document.getElementById('finalize-bar').style.display = 'none';
       caseActive = false;
       // Show confirmation in chat
-      const msgs = document.getElementById('messages');
-      const div  = document.createElement('div');
-      div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--green);';
-      div.innerHTML = `✅ Case saved — <strong>${escHtml(title)}</strong> · ${finalCodes.length} final code${finalCodes.length!==1?'s':''}`;
-      msgs.appendChild(div);
-      msgs.scrollTop = msgs.scrollHeight;
+      appendLine(`✅ Case saved — <strong>${escHtml(title)}</strong> · ${finalCodes.length} final code${finalCodes.length!==1?'s':''}`, 'var(--green)');
       loadScenarios();
     }
   } catch {
@@ -3297,13 +3303,106 @@ function discardCase() {
   caseHasTruncatedResponse = false;
   document.getElementById('finalized-codeset-banner')?.remove();
   // Show discard note in chat
+  appendLine('Case discarded — not saved.', 'var(--text3)');
+}
+
+// A centred line of the app's own in the conversation (a case saved or
+// discarded). html is built by the caller from escaped text.
+function appendLine(html, color) {
   const msgs = document.getElementById('messages');
   const div  = document.createElement('div');
-  div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--text3);';
-  div.textContent = 'Case discarded — not saved.';
+  div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:' + color + ';';
+  div.innerHTML = html;
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
+  record({ t: 'line', html, color });
 }
+
+// ── The open case, kept for this tab ───────────────────────────────────────────
+// What the conversation shows, and the state of the open case, are kept in
+// this tab's sessionStorage. Leaving the page (for the Pipeline page or the
+// Settings page) and coming back, or reloading it, finds the case as it was.
+// New Case drops it, and loading a saved case replaces it. Nothing of it
+// leaves the browser, and it is gone when the tab is closed.
+const CASE_KEY = 'medcode.openCase.v1';
+let caseLog  = [];   // what the conversation shows, in order, to draw it again
+let replayAt = -1;   // the entry being drawn again, or -1
+
+function record(entry) {
+  if (replayAt >= 0) return replayAt;
+  caseLog.push(entry);
+  keepCase();
+  return caseLog.length - 1;
+}
+
+function keepCase() {
+  try {
+    if (!caseLog.length) { sessionStorage.removeItem(CASE_KEY); return; }
+    sessionStorage.setItem(CASE_KEY, JSON.stringify({
+      log: caseLog, history, caseCodes, caseActive, currentCaseId, qrDescMap,
+      caseHasUnparsedResponse, caseHasTruncatedResponse,
+      finalizeBar: document.getElementById('finalize-bar').style.display === 'flex',
+      role: currentRole, format: currentFormat, model: currentModel,
+    }));
+  } catch {}
+}
+
+function forgetCase() {
+  caseLog = [];
+  try { sessionStorage.removeItem(CASE_KEY); } catch {}
+}
+
+// Draws the kept case again. Returns false when there is none.
+function restoreCase() {
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(CASE_KEY) || 'null'); } catch {}
+  if (!kept || !Array.isArray(kept.log) || !kept.log.length) return false;
+  openOn({ role: kept.role, format: kept.format, model: kept.model });
+  document.getElementById('empty-state')?.remove();
+  const ids = [];
+  kept.log.forEach((e, i) => {
+    replayAt = i;
+    try {
+      if (e.t === 'msg') appendMsg(e.role, e.text);
+      else if (e.t === 'ai' && Array.isArray(e.a)) ids[i] = appendAIMsg(...e.a);
+      else if (e.t === 'banner') renderFinalizedBanner(e.codes || []);
+      else if (e.t === 'line') appendLine(e.html, e.color);
+      else if (e.t === 'pl' && ids[e.ai]) showPipelineResult(ids[e.ai], e.html);
+    } catch {}
+  });
+  replayAt = -1;
+  caseLog = kept.log;
+  history = Array.isArray(kept.history) ? kept.history : [];
+  caseCodes = Array.isArray(kept.caseCodes) ? kept.caseCodes : [];
+  caseActive = kept.caseActive === true;
+  currentCaseId = kept.currentCaseId ?? null;
+  qrDescMap = (kept.qrDescMap && typeof kept.qrDescMap === 'object') ? kept.qrDescMap : {};
+  caseHasUnparsedResponse = kept.caseHasUnparsedResponse === true;
+  caseHasTruncatedResponse = kept.caseHasTruncatedResponse === true;
+  document.getElementById('finalize-bar').style.display = kept.finalizeBar ? 'flex' : 'none';
+  const msgs = document.getElementById('messages');
+  msgs.scrollTop = msgs.scrollHeight;
+  return true;
+}
+
+// Sets the role, the format and the model the page shows, without a click's flash.
+function openOn(v) {
+  if (!v) return;
+  const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  if (has(ROLE_CONFIG, v.role)) {
+    currentRole = v.role;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.id === 'role-' + v.role));
+    document.getElementById('role-desc').textContent = ROLE_CONFIG[v.role].desc;
+  }
+  if (has(FORMAT_CONFIG, v.format)) {
+    currentFormat = v.format;
+    document.querySelectorAll('.fmt-btn').forEach(b => b.classList.toggle('active', b.id === 'fmt-' + v.format));
+  }
+  if (['sonnet', 'opus', 'fable'].includes(v.model)) setModel(v.model);
+}
+
+window.addEventListener('pagehide', keepCase);
+document.addEventListener('DOMContentLoaded', () => { if (!restoreCase()) openOn(START); });
 
 // ── Pipeline box under an answer ───────────────────────────────────────────────
 // Sends the text an answer replied to through the pipeline of medcode-eval
@@ -3313,7 +3412,11 @@ function togglePipelineBox(msgId) {
   const div = document.getElementById(msgId);
   if (!div) return;
   let box = div.querySelector('.pl-box');
-  if (box) { box.hidden = !box.hidden; return; }
+  if (box) {
+    box.hidden = !box.hidden;
+    if (!box.hidden && replayAt < 0) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
   const note = div.dataset.query || '';
   box = document.createElement('div');
   box.className = 'pl-box';
@@ -3322,13 +3425,21 @@ function togglePipelineBox(msgId) {
     <div class="pl-line pl-note"></div>
     <label class="pl-line"><input type="checkbox" class="pl-tick"> This note is synthetic. It describes no real patient.</label>
     <div class="pl-line"><button class="act-btn pl-go" disabled>Run the pipeline</button><span class="pl-wait"></span></div>
-    <div class="pl-line pl-small">This costs money: several model calls with this app's API key, at effort high, under the limits shown on the Pipeline page. The note is kept in this app's runs folder.</div>
+    <div class="pl-line pl-small">This costs money: several model calls with this app's API key, at effort ${escHtml(START.effort || 'high')}, under the limits shown on the Pipeline page. The note is kept in this app's runs folder.</div>
     <div class="pl-out"></div>`;
   box.querySelector('.pl-note').textContent = 'The note: ' + (note.length > 200 ? note.slice(0, 200) + ' …' : note);
   const tick = box.querySelector('.pl-tick'), go = box.querySelector('.pl-go');
   tick.addEventListener('change', () => { go.disabled = !tick.checked || box.dataset.running === '1'; });
   go.addEventListener('click', () => runPipelineNote(box, note));
   div.querySelector('.msg-actions').after(box);
+  if (replayAt < 0) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Shows a run's summary under its answer again, when the kept case is drawn.
+function showPipelineResult(msgId, html) {
+  togglePipelineBox(msgId);
+  const box = document.getElementById(msgId)?.querySelector('.pl-box');
+  if (box && typeof html === 'string') box.querySelector('.pl-out').innerHTML = html;
 }
 
 async function runPipelineNote(box, note) {
@@ -3343,11 +3454,12 @@ async function runPipelineNote(box, note) {
     const res = await fetch('{{ url_for('pipeline_screen.pipeline_run_note_json') }}', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note: note, synthetic: true }),
+      body: JSON.stringify({ note: note, synthetic: true, effort: START.effort }),
     });
     const data = await res.json();
     if (data.ok === true && typeof data.html === 'string') {
       out.innerHTML = data.html;
+      record({ t: 'pl', ai: Number(box.closest('.msg')?.dataset.log), html: data.html });
     } else {
       out.textContent = 'Not run: ' + (data.problem || 'the app gave no reason.');
     }
@@ -3357,6 +3469,7 @@ async function runPipelineNote(box, note) {
   wait.textContent = '';
   box.dataset.running = '';
   tick.checked = false; tick.disabled = false;
+  out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function copyMsg(msgId, btn) {

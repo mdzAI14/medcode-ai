@@ -223,6 +223,7 @@ def _env(tmp_path, monkeypatch, root):
     monkeypatch.setenv(pr.KEY_ENV, KEY)
     monkeypatch.delenv(pr.NOTE_USD_ENV, raising=False)
     monkeypatch.delenv(pr.MONTH_USD_ENV, raising=False)
+    monkeypatch.setenv("MEDCODE_SETTINGS_FILE", str(tmp_path / "settings.json"))
     monkeypatch.setattr(pr, "_today", lambda: TODAY)
     monkeypatch.setattr(pr, "_TRANSPORT", None)
     monkeypatch.setattr(sys, "dont_write_bytecode", False)
@@ -272,6 +273,7 @@ def test_the_settings_are_those_of_the_stored_run_and_the_agreed_limits():
     assert (pr.MODEL, pr.EFFORT, pr.MAX_TOKENS, pr.KEY_ENV) == ("claude-opus-5-5", "medium", 16000, "ANTHROPIC_API_KEY")
     assert (pr.PRICE_IN, pr.PRICE_OUT) == (4.0, 20.0)
     assert (pr.NOTE_USD_DEFAULT, pr.MONTH_USD_DEFAULT, pr.MONTH_USD_MAX) == (0.75, 5.00, 50.00)
+    assert (pr.NOTE_USD_MIN, pr.NOTE_USD_MAX) == (0.75, 3.00)
     assert not hasattr(pr, "TOTAL_USD_ENV") and not hasattr(pr, "TOTAL_USD_DEFAULT")
 
 
@@ -286,7 +288,7 @@ def test_one_worst_case_request_fits_under_the_limit_for_a_note_twice():
     # The stop refuses a request whose worst case would pass the limit. With
     # room for only one such request no note could ever finish.
     output = pr.MAX_TOKENS * pr.PRICE_OUT / 1e6
-    assert 2 * output < pr.NOTE_USD_DEFAULT
+    assert 2 * output < pr.NOTE_USD_DEFAULT and 2 * output < pr.NOTE_USD_MIN
     # a request three times the longest note allowed, counted as the stop counts it
     assert 3 * pr.MAX_CHARS / 3 * pr.PRICE_IN / 1e6 + output < pr.NOTE_USD_DEFAULT
 
@@ -594,14 +596,58 @@ def test_a_bad_monthly_limit_is_refused_and_what_was_saved_stays(env):
 def test_a_saved_limit_that_cannot_be_read_stops_everything_until_it_is_saved_again(env):
     for bad in ("not json", json.dumps({"month_usd": "10"}), json.dumps({"month_usd": -1}),
                 json.dumps({"month_usd": 50.01}), json.dumps({"month_usd": True}), json.dumps({}),
-                json.dumps([10]), json.dumps({"month_usd": None}), '{"month_usd": NaN}'):
+                json.dumps([10]), json.dumps({"month_usd": None}), '{"month_usd": NaN}',
+                json.dumps({"month_usd": 10, "note_usd": 0.5}), json.dumps({"note_usd": 3.01}),
+                json.dumps({"note_usd": "1"}), json.dumps({"month_usd": 10, "other": 1})):
         base._write(str(env.runs / "limit.json"), bad)
-        assert "saved monthly limit cannot be read" in refused(), bad
+        assert "saved limits cannot be read" in refused(), bad
         shown = pr.overview()
-        assert shown["can_run"] is False and "saved monthly limit" in shown["problem"]
+        assert shown["can_run"] is False and "saved limits" in shown["problem"]
         assert shown["month_usd"] is None
     pr.set_month_usd("8")
     assert pr.overview()["problem"] == "" and pr.run_note(NOTE, True, transport=good_script()) == "r0001"
+
+
+def test_the_limit_for_one_note_saved_on_a_page_is_the_one_that_counts(env, monkeypatch):
+    assert pr.check_limits("10", "1.5") == (10.0, 1.5) and not env.runs.exists()    # checking saves nothing
+    pr.save_limits(10.0, 1.5)
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 10.0, "note_usd": 1.5}
+    assert pr.caps() == (1.5, 10.0) and pr.saved_limits() == {"month_usd": 10.0, "note_usd": 1.5}
+    monkeypatch.setenv(pr.NOTE_USD_ENV, "0.9")
+    assert pr.caps() == (1.5, 10.0)                       # the page's value wins over the setting
+    run_id = pr.run_note(NOTE, True, transport=good_script())
+    assert json.loads((env.runs / run_id / "outcome.json").read_text())["note_usd"] == 1.5
+    assert json.loads((env.runs / run_id / "run.json").read_text())["spend"]["max_usd"] == 1.5
+    pr.set_month_usd("7")                                 # the Pipeline page's box keeps the note's limit
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 7.0, "note_usd": 1.5}
+
+
+def test_a_saved_limit_for_one_note_alone_is_taken(env):
+    base._write(str(env.runs / "limit.json"), json.dumps({"note_usd": 2}))
+    assert pr.caps() == (2.0, 5.0) and pr.saved_month_usd() is None
+
+
+def test_the_limit_for_one_note_is_checked_and_nothing_is_saved_otherwise(env):
+    for good, value in (("0.75", 0.75), (" 3 ", 3.0), ("1.25", 1.25), ("3.00", 3.0)):
+        assert pr.check_limits("5", good) == (5.0, value)
+    for bad in ("0.74", "3.01", "0", "", "abc", "1.255", "1e0", "-1", None, "nan"):
+        with pytest.raises(pr.Refused) as caught:
+            pr.check_limits("5", bad)
+        assert "The limit for one note must be a number of US dollars from 0.75 to 3.00" in str(caught.value), bad
+    for bad in ("51", "", None):
+        with pytest.raises(pr.Refused) as caught:
+            pr.check_limits(bad, "1")
+        assert "The monthly limit must be a number of US dollars from 0 to 50.00" in str(caught.value), bad
+    assert not env.runs.exists()
+
+
+def test_saving_over_limits_that_cannot_be_read_puts_them_right(env):
+    base._write(str(env.runs / "limit.json"), "not json")
+    pr.save_limits(6.0, 1.0)
+    assert pr.caps() == (1.0, 6.0) and sorted(os.listdir(env.runs)) == ["limit.json"]
+    base._write(str(env.runs / "limit.json"), "not json")
+    pr.set_month_usd("8")
+    assert json.loads((env.runs / "limit.json").read_text()) == {"month_usd": 8.0}
 
 
 def test_a_run_stops_before_the_request_that_could_pass_the_notes_limit(env):
@@ -932,7 +978,7 @@ def test_only_a_forms_post_saves_a_limit(env):
 def test_a_saved_limit_that_cannot_be_read_is_said_on_the_page_and_can_be_saved_again(env):
     base._write(str(env.runs / "limit.json"), "not json")
     _status, html = base.page(env.client, "/pipeline")
-    assert '<span class="tag warn">cannot run</span> The saved monthly limit cannot be read' in html
+    assert '<span class="tag warn">cannot run</span> The saved limits cannot be read' in html
     assert 'id="run-go" disabled>' in html and 'name="month_usd" min="0" max="50.00" step="0.01" value="" required>' in html
     assert post_limit(env, "5")[0] == 303
     assert 'id="run-go">Run the pipeline</button>' in base.page(env.client, "/pipeline")[1]
@@ -1108,7 +1154,7 @@ def test_an_answer_has_a_pipeline_button_when_the_text_it_replied_to_is_known():
               "togglePipelineBox('${msgId}')\"")
     assert actions.count(button) == 1 and page.count(button) == 1
     assert actions.index("saveScenario('${msgId}')") < actions.index(button)
-    assert page.count("togglePipelineBox(") == 2             # the button and the function
+    assert page.count("togglePipelineBox(") == 3             # the button, the function, the redraw
 
 
 def test_the_box_shows_the_note_as_text_and_starts_with_the_button_off():
@@ -1118,7 +1164,7 @@ def test_the_box_shows_the_note_as_text_and_starts_with_the_button_off():
     assert '<button class="act-btn pl-go" disabled>Run the pipeline</button>' in box
     assert "go.disabled = !tick.checked || box.dataset.running === '1';" in box
     assert "box.querySelector('.pl-note').textContent = " in box and "${note" not in box
-    assert "This costs money" in box and "effort high" in box
+    assert "This costs money" in box and "at effort ${escHtml(START.effort || 'high')}" in box
     assert "go.addEventListener('click', () => runPipelineNote(box, note));" in box
 
 
@@ -1126,7 +1172,7 @@ def test_the_box_sends_the_note_only_with_the_tick_and_asks_for_the_tick_again()
     page = index_text()
     run = js_function(page, "runPipelineNote")
     guard = "if (!tick.checked || box.dataset.running === '1') return;"
-    send = "body: JSON.stringify({ note: note, synthetic: true }),"
+    send = "body: JSON.stringify({ note: note, synthetic: true, effort: START.effort }),"
     assert run.count(guard) == 1 and run.count(send) == 1 and run.index(guard) < run.index("fetch(")
     assert run.count("fetch(") == 1 and "{{ url_for('pipeline_screen.pipeline_run_note_json') }}" in run
     assert "method: 'POST'" in run and "headers: { 'Content-Type': 'application/json' }" in run
@@ -1138,6 +1184,7 @@ def test_the_box_shows_the_apps_summary_and_a_reason_as_plain_text():
     page = index_text()
     run = js_function(page, "runPipelineNote")
     assert run.count("out.innerHTML = data.html;") == 1 and page.count(".innerHTML = data.html") == 1
+    assert page.count(".querySelector('.pl-out').innerHTML = html;") == 1    # the kept summary, drawn again
     assert "if (data.ok === true && typeof data.html === 'string')" in run
     assert "out.textContent = 'Not run: ' + " in run
     assert "Look at the Pipeline page before you run the note again" in run

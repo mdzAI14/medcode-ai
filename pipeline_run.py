@@ -19,13 +19,16 @@ Rules, all checked before anything is sent:
   is the user's to keep.
 - A note that is one of medcode-eval's test cases is refused: that pipeline
   is not run on its own test set.
-- Two limits in US dollars. A note may cost up to NOTE_USD (the run stops
-  before a request that could pass it; medcode-eval's ledger does that), and
-  all notes started in one calendar month together up to the monthly limit:
-  a note is not started unless the whole per-note limit still fits under
-  what is left of the month. The monthly limit is the one saved on the page
-  (0 to MONTH_USD_MAX, kept in LIMIT_FILE of the runs folder), else the
-  setting MONTH_USD_ENV, else MONTH_USD_DEFAULT. A run counts in the month
+- Two limits in US dollars. A note may cost up to the limit for one note
+  (the run stops before a request that could pass it; medcode-eval's ledger
+  does that), and all notes started in one calendar month together up to
+  the monthly limit: a note is not started unless the whole per-note limit
+  still fits under what is left of the month. Each limit is the one saved
+  on a page (the monthly limit on the Pipeline page or the Settings page,
+  0 to MONTH_USD_MAX; the limit for one note on the Settings page,
+  NOTE_USD_MIN to NOTE_USD_MAX; both kept in LIMIT_FILE of the runs folder),
+  else its setting (MONTH_USD_ENV, NOTE_USD_ENV), else its default
+  (MONTH_USD_DEFAULT, NOTE_USD_DEFAULT). A run counts in the month
   it was started in, by this machine's date, noted in its folder before
   anything is sent; a run with no such note counts in the sum of all time
   only.
@@ -71,10 +74,12 @@ PRICE_OUT = 20.0
 
 NOTE_USD_ENV = "MEDCODE_PIPELINE_NOTE_USD"
 NOTE_USD_DEFAULT = 0.75
+NOTE_USD_MIN = 0.75             # the least the Settings page takes for one note: two
+NOTE_USD_MAX = 3.00             # worst-case requests must fit under it, or no note could finish
 MONTH_USD_ENV = "MEDCODE_PIPELINE_MONTH_USD"
 MONTH_USD_DEFAULT = 5.00
 MONTH_USD_MAX = 50.00           # the most the page takes as a monthly limit
-LIMIT_FILE = "limit.json"       # in the runs folder: the monthly limit saved on the page
+LIMIT_FILE = "limit.json"       # in the runs folder: the limits saved on a page
 STARTED_FILE = "started.json"   # in a run's folder: the month the run was started in
 RUNS_DIR_ENV = "MEDCODE_PIPELINE_RUNS_DIR"
 RUNS_DIR_DEFAULT = Path(__file__).resolve().parent / "pipeline_runs"
@@ -120,39 +125,77 @@ def this_month():
     return _today().strftime("%Y-%m")
 
 
-def saved_month_usd():
-    """The monthly limit saved on the page, or None when none was saved. A
-    saved file that does not hold one raises Refused."""
+LIMIT_RANGES = {"month_usd": (0.0, MONTH_USD_MAX), "note_usd": (NOTE_USD_MIN, NOTE_USD_MAX)}
+
+
+def saved_limits():
+    """{"month_usd": ..., "note_usd": ...} as saved on a page; either may be
+    absent, and {} means that none was saved. A saved file that does not
+    hold them raises Refused."""
     path = runs_dir() / LIMIT_FILE
     if not path.exists():
-        return None
-    value = (_read_json(path) or {}).get("month_usd")
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= MONTH_USD_MAX:
-        raise Refused("The saved monthly limit cannot be read. Save it again on the Pipeline page.")
-    return float(value)
+        return {}
+    saved = _read_json(path)
+    if (not saved or set(saved) - set(LIMIT_RANGES)
+            or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                   or not LIMIT_RANGES[k][0] <= v <= LIMIT_RANGES[k][1] for k, v in saved.items())):
+        raise Refused("The saved limits cannot be read. Save them again on the Settings page.")
+    return {k: float(v) for k, v in saved.items()}
+
+
+def saved_month_usd():
+    """The monthly limit saved on a page, or None when none was saved."""
+    return saved_limits().get("month_usd")
+
+
+def _dollars(text, low, high, what, example):
+    raw = text.strip() if isinstance(text, str) else ""
+    if not re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,2})?", raw) or not low <= float(raw) <= high:
+        raise Refused("%s must be a number of US dollars from %s to %.2f, with at most two "
+                      "decimals (for example %s)." % (what, ("%.2f" % low) if low else "0", high, example))
+    return float(raw)
+
+
+def check_limits(month_text, note_text):
+    """(the monthly limit, the limit for one note) typed on a page, each one
+    checked, or Refused."""
+    return (_dollars(month_text, 0.0, MONTH_USD_MAX, "The monthly limit", "10 or 7.50"),
+            _dollars(note_text, NOTE_USD_MIN, NOTE_USD_MAX, "The limit for one note", "1 or 1.50"))
+
+
+def _write_limits(**new):
+    """Save the limits given, keeping a saved one that is not given."""
+    try:
+        current = saved_limits()
+    except Refused:
+        current = {}
+    current.update(new)
+    folder = runs_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    fresh = folder / (LIMIT_FILE + ".new")
+    _write_json(fresh, current)
+    os.replace(fresh, folder / LIMIT_FILE)
 
 
 def set_month_usd(text):
     """Save the monthly limit typed on the page, and return it. Refused, with
     nothing saved, unless it is a number from 0 to MONTH_USD_MAX."""
-    raw = text.strip() if isinstance(text, str) else ""
-    if not re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,2})?", raw) or float(raw) > MONTH_USD_MAX:
-        raise Refused("The monthly limit must be a number of US dollars from 0 to %.2f, with at "
-                      "most two decimals (for example 10 or 7.50)." % MONTH_USD_MAX)
-    value = float(raw)
-    folder = runs_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    fresh = folder / (LIMIT_FILE + ".new")
-    _write_json(fresh, {"month_usd": value})
-    os.replace(fresh, folder / LIMIT_FILE)
+    value = _dollars(text, 0.0, MONTH_USD_MAX, "The monthly limit", "10 or 7.50")
+    _write_limits(month_usd=value)
     return value
+
+
+def save_limits(month_usd, note_usd):
+    """Save both limits (as checked by check_limits) in one step."""
+    _write_limits(month_usd=month_usd, note_usd=note_usd)
 
 
 def caps():
     """(the limit for one note, the limit for one month), in US dollars."""
-    note_usd = _usd(NOTE_USD_ENV, NOTE_USD_DEFAULT)
-    saved = saved_month_usd()
-    return note_usd, (_usd(MONTH_USD_ENV, MONTH_USD_DEFAULT) if saved is None else saved)
+    saved = saved_limits()
+    note_usd = saved["note_usd"] if "note_usd" in saved else _usd(NOTE_USD_ENV, NOTE_USD_DEFAULT)
+    month_usd = saved["month_usd"] if "month_usd" in saved else _usd(MONTH_USD_ENV, MONTH_USD_DEFAULT)
+    return note_usd, month_usd
 
 
 def _run_folders(folder):

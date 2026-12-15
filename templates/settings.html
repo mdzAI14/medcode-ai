@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCode AI — Settings</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1a1a; --bg2: #212121; --surface: #2a2a2a; --surface2: #333333;
+    --border: #3d3d3d; --border2: #4a4a4a;
+    --text: #ececec; --text2: #a0a0a0; --text3: #666666;
+    --accent: #cc785c; --accent-bg: rgba(204, 120, 92, 0.12);
+    --amber: #c9a95a; --amber-bg: rgba(201, 169, 90, 0.1);
+    --red: #c47070; --red-bg: rgba(196, 112, 112, 0.1);
+    --green: #6aaa7a; --green-bg: rgba(106, 170, 122, 0.1);
+    --radius: 10px; --radius-sm: 6px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  a { color: #6b9fd4; text-decoration: none; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; height: 50px; background: var(--bg2);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; }
+  .logo-icon {
+    width: 28px; height: 28px; background: var(--accent); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
+  }
+  .logo-sub { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 2px; }
+  .topbar-right { display: flex; gap: 6px; }
+  .tbtn {
+    font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text2);
+  }
+  .tbtn:hover { background: var(--surface2); color: var(--text); }
+  .page { max-width: 860px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase;
+       letter-spacing: .05em; margin: 22px 0 8px; }
+  .lede { color: var(--text2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; }
+  .name { width: 170px; color: var(--text2); }
+  .row label { color: var(--text); margin-right: 10px; }
+  .what { color: var(--text3); font-size: 12px; flex-basis: 100%; margin-left: 184px; }
+  input.money {
+    width: 6.5em; background: var(--bg2); color: var(--text); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 5px 8px; font-family: inherit; font-size: 13px;
+  }
+  input.money:focus { outline: none; border-color: var(--accent); }
+  button.go {
+    font-size: 13px; padding: 7px 18px; border-radius: var(--radius-sm); cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent-bg); color: var(--accent); margin-top: 16px;
+  }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid; }
+  .ok { color: var(--green); background: var(--green-bg); border-color: rgba(106, 170, 122, .3); }
+  .miss { color: var(--red); background: var(--red-bg); border-color: rgba(196, 112, 112, .3); }
+  .warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(201, 169, 90, .3); }
+  .note { margin: 12px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">⚕</div>
+    MedCode AI
+    <span class="logo-sub">Settings</span>
+  </div>
+  <div class="topbar-right">
+    {% if pipeline_url %}<a class="tbtn" href="{{ pipeline_url }}">Pipeline</a>{% endif %}
+    {% if home_url %}<a class="tbtn" href="{{ home_url }}">Coding assistant</a>{% endif %}
+  </div>
+</div>
+
+<div class="page">
+  <h1>Settings</h1>
+  <p class="lede">The values the app opens on. The coding assistant takes them when its page opens and at New Case; a case that is open keeps what it has.</p>
+  {% if saved %}<p class="note"><span class="tag ok">saved</span> The settings are saved.</p>{% endif %}
+  {% if problem %}<p class="note"><span class="tag miss">not saved</span> {{ problem }}</p>{% endif %}
+  {% if settings_problem %}<p class="note"><span class="tag warn">cannot be read</span> {{ settings_problem }}</p>{% endif %}
+  {% if limits_problem %}<p class="note"><span class="tag warn">cannot be read</span> {{ limits_problem }}</p>{% endif %}
+
+  <form method="post" action="{{ url_for('settings_screen.settings_save') }}" id="settings-form">
+    <h2>Coding assistant</h2>
+    <div class="card">
+      {% for key, name in (("format", "Output format"), ("role", "Coder role"), ("model", "Model")) %}
+      <div class="row"><span class="name">{{ name }}</span>
+        {% for v in choices[key] %}<label><input type="radio" name="{{ key }}" value="{{ v }}"{% if values[key] == v %} checked{% endif %}> {{ labels[key].get(v, v) }}</label>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2>Pipeline</h2>
+    <div class="card">
+      <div class="row"><span class="name">Effort of a run</span>
+        {% for v in choices.effort %}<label><input type="radio" name="effort" value="{{ v }}"{% if values.effort == v %} checked{% endif %}> {{ labels.effort.get(v, v) }}</label>
+        {% endfor %}
+        <span class="what">What the box on the Pipeline page starts on, and what the Pipeline button under an answer sends.</span>
+      </div>
+      <div class="row"><span class="name">Monthly limit, USD</span>
+        <input class="money" type="number" name="month_usd" min="0" max="{{ "%.2f"|format(month_max) }}" step="0.01" value="{{ month_text }}" required>
+        <span class="what">From 0 to {{ "%.2f"|format(month_max) }} USD for all notes started in one calendar month; 0 switches the runs off. The same value as the box on the Pipeline page.</span>
+      </div>
+      <div class="row"><span class="name">Limit for one note, USD</span>
+        <input class="money" type="number" name="note_usd" min="{{ "%.2f"|format(note_min) }}" max="{{ "%.2f"|format(note_max) }}" step="0.01" value="{{ note_text }}" required>
+        <span class="what">From {{ "%.2f"|format(note_min) }} to {{ "%.2f"|format(note_max) }} USD. A run stops before a request that could pass it.</span>
+      </div>
+    </div>
+
+    <button class="go" type="submit">Save</button>
+  </form>
+</div>
+</body>
+</html>

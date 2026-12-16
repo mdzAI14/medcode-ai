@@ -1,9 +1,10 @@
 """
 tests/test_codesearch.py: codesearch.py (the search by the words of a
-question over every title of the order file, and what changed on the day the
-code set took effect, from the CDC's addenda file), and that app.py uses both:
-the retrieved list, its marks, the prompt's rule, the change notes under an
-answer, and the status.
+question over every title of the order file, what changed on the day the
+code set took effect, from the CDC's addenda file, and the second look at an
+answer), and that app.py uses them: the retrieved list, its marks, the
+prompt's rule, the second look, the change notes under an answer, and the
+status.
 
 The first tests run on small order and addenda files written in the CDC's
 layout in a temporary folder. No app.py import, no database, no network, no
@@ -54,7 +55,12 @@ ORDER = [
     ("M79671", True, "Pain in right foot"),
     ("M79672", True, "Pain in left foot"),
     ("S95102A", True, "Unspecified injury of plantar artery of left foot, initial encounter"),
+    ("I493", True, "Ventricular premature depolarization"),
+    ("I498", False, "Other specified cardiac arrhythmias"),
+    ("I4981", True, "Brugada syndrome"),
     ("I4982", True, "Ventricular bigeminy"),
+    ("I4989", True, "Other specified cardiac arrhythmias not elsewhere classified"),
+    ("J34830", True, "Odontogenic sinusitis, maxillary sinus"),
     ("R002", True, "Palpitations"),
     ("L02232", True, "Carbuncle of back [any part, except buttock and flank]"),
     ("E1122", True, "Type 2 diabetes mellitus with diabetic chronic kidney disease"),
@@ -70,7 +76,12 @@ ADDENDA = [
     ("Add", True, "M7220", "Plantar fascial fibromatosis, unspecified foot"),
     ("Add", True, "M7221", "Plantar fascial fibromatosis, right foot"),
     ("Add", True, "M7222", "Plantar fascial fibromatosis, left foot"),
+    ("Delete", True, "I498", "Other specified cardiac arrhythmias"),
+    ("Add", False, "I498", "Other specified cardiac arrhythmias"),
+    ("Add", True, "I4981", "Brugada syndrome"),
     ("Add", True, "I4982", "Ventricular bigeminy"),
+    ("Add", True, "I4989", "Other specified cardiac arrhythmias not elsewhere classified"),
+    ("Add", True, "J34830", "Odontogenic sinusitis, maxillary sinus"),
     ("Delete", True, "S23420A", "Sprain of sternoclavicular (joint) (ligament), initial encounter"),
     ("Delete", False, "S2342", "Sprain of sternoclavicular joint"),
     ("Revise from", True, "L02232", "Carbuncle of back [any part, except buttock]"),
@@ -112,7 +123,7 @@ def test_the_addenda_are_read_into_kinds_of_change(files):
     assert kinds["S2342"] == "deleted header" and kinds["L02232"] == "retitled"
     assert titles["L02232"] == ("Carbuncle of back [any part, except buttock]",
                                 "Carbuncle of back [any part, except buttock and flank]")
-    assert "M79672" not in kinds and len(kinds) == 13
+    assert "M79672" not in kinds and len(kinds) == 17 and kinds["I498"] == "became header"
 
 
 def test_a_file_that_is_not_the_expected_one_turns_both_off(tmp_path):
@@ -123,6 +134,7 @@ def test_a_file_that_is_not_the_expected_one_turns_both_off(tmp_path):
     assert s["titles"] is None and s["changes"] is None
     assert codesearch.word_search("bigeminy") == [] and codesearch.mark("I4982") == ""
     assert codesearch.change_notes(["M72.2"], PLANTAR) == []
+    assert codesearch.second_look(["M72.2"], "Plantar fascial fibromatosis", PLANTAR) is None
     assert codesearch.ready() == {"word_search": False, "changes": 0}
     codesearch.reset()
 
@@ -171,16 +183,25 @@ def test_each_changed_code_carries_its_mark(files):
     assert codesearch.mark("M79672") == "" and codesearch.mark("") == ""
 
 
-def test_a_code_that_became_a_header_is_noted_with_the_new_codes_of_the_question(files):
+def test_a_code_that_became_a_header_is_noted_with_its_own_codes_and_the_new_codes_of_the_question(files):
     notes = codesearch.change_notes(["M72.2"], PLANTAR)
     assert len(notes) == 1 and notes[0].startswith(
         "M72.2 (Plantar fascial fibromatosis) was billable in FY2026 and has been a header since "
-        "October 1, 2026. New codes since then whose titles match this question: "
-        "M67.A02 Plantar fasciitis, left foot; ")
+        "October 1, 2026. Its billable codes in FY2027: M72.20 Plantar fascial fibromatosis, unspecified foot; "
+        "M72.21 Plantar fascial fibromatosis, right foot; M72.22 Plantar fascial fibromatosis, left foot. "
+        "New codes since then whose titles match this question: M67.A02 Plantar fasciitis, left foot; ")
     listed = notes[0].split("match this question: ")[1].rstrip(".").split("; ")
-    assert len(listed) == 4 and "M67.A01 Plantar fasciitis, right foot" in listed
-    assert all(not x.startswith(("M79.", "S95.", "I49.")) for x in listed)  # only new codes
+    assert len(listed) == 3 and "M67.A01 Plantar fasciitis, right foot" in listed
+    assert all(not x.startswith(("M79.", "S95.", "I49.", "M72.")) for x in listed)  # only new codes, not its own
     assert all(x.split()[0] not in ("M67.A", "M67.A0", "M72.2") for x in listed)  # and only billable ones
+
+
+def test_a_question_word_alone_brings_no_unrelated_code_into_a_note(files):
+    # "sinus" of "coronary sinus rhythm" is in J34.830's title, but in nothing of I49.8's
+    notes = codesearch.change_notes(["I49.8"], "ECG: coronary sinus rhythm, rate 58, asymptomatic.")
+    assert notes == ["I49.8 (Other specified cardiac arrhythmias) was billable in FY2026 and has been a header "
+                     "since October 1, 2026. Its billable codes in FY2027: I49.81 Brugada syndrome; I49.82 "
+                     "Ventricular bigeminy; I49.89 Other specified cardiac arrhythmias not elsewhere classified."]
 
 
 def test_a_deleted_code_is_noted_and_unchanged_codes_are_not(files):
@@ -194,7 +215,99 @@ def test_a_deleted_code_is_noted_and_unchanged_codes_are_not(files):
 def test_a_new_code_is_offered_only_for_a_distinctive_shared_word(files, monkeypatch):
     monkeypatch.setattr(codesearch, "RARE_DF", 0)
     assert codesearch.change_notes(["M72.2"], PLANTAR)[0].endswith(
+        "M72.22 Plantar fascial fibromatosis, left foot.")
+    assert codesearch.change_notes(["S23.420A"], "sprain of the right sternoclavicular joint")[0].endswith(
         "No new code of that date matches the words of this question; look the condition up.")
+
+
+def test_a_header_with_too_many_codes_under_it_lists_none(files, monkeypatch):
+    monkeypatch.setattr(codesearch, "MAX_CHILDREN", 2)
+    note = codesearch.change_notes(["I49.8"], "coronary sinus rhythm")[0]
+    assert "Its billable codes" not in note and note.endswith("look the condition up.")
+    look = codesearch.second_look(["I49.8"], "I49.8", "coronary sinus rhythm")
+    assert look["offered"] == [] and "Find the FY2027 code for the documented condition." in look["ask"]
+    # the words of the answer still bring the code whose whole title they hold
+    look = codesearch.second_look(["I49.8"], "Other specified cardiac arrhythmias", "coronary sinus rhythm")
+    assert look["offered"] == ["I4989"]
+
+
+# ── the second look ──────────────────────────────────────────────────────────
+
+ARVC_LIKE = "ECG: coronary sinus rhythm, rate 58, asymptomatic. What ICD-10-CM code?"
+
+
+def test_a_right_answer_gets_no_second_look(files):
+    assert codesearch.second_look(["M67.A02"], "M67.A02 Plantar fasciitis, left foot", PLANTAR) is None
+    assert codesearch.second_look(["M79.672"], "Pain in left foot", "Pain in the left foot") is None
+    assert codesearch.second_look([], "no code given", PLANTAR) is None
+
+
+def test_a_header_answer_is_shown_its_own_codes_and_the_new_codes_that_match(files):
+    look = codesearch.second_look(["M72.2"], "M72.2 Plantar fascial fibromatosis (plantar fasciitis)", PLANTAR)
+    assert look["offered"][:3] == ["M7220", "M7221", "M7222"] and "M67A02" in look["offered"]
+    assert "M67A01" not in look["offered"] or look["offered"].index("M67A02") < look["offered"].index("M67A01")
+    ask = look["ask"].splitlines()
+    assert ask[0] == ("Automatic check of your answer against the FY2027 ICD-10-CM code set (effective "
+                      "October 1, 2026). Your own knowledge of ICD-10-CM may be older than FY2027.")
+    assert ask[1] == "- M72.2 (Plantar fascial fibromatosis) is a header in FY2027, not a billable code."
+    assert ask[2] == "These FY2027 codes may fit what is documented:"
+    assert "  M67.A02  Plantar fasciitis, left foot  (new on October 1, 2026)" in ask
+    assert ask[-1] == ("Give no header and no code that is not in the code set. Answer again in full, in the "
+                       "same format as before, ending with the CODESET block.")
+
+
+def test_only_billable_codes_under_a_header_are_offered(files):
+    look = codesearch.second_look(["M67.A"], "Plantar fasciitis", PLANTAR)
+    assert look["offered"][:3] == ["M67A01", "M67A02", "M67A09"] and "M67A0" not in look["offered"]
+
+
+def test_a_billable_answer_is_shown_a_new_code_its_own_words_name(files):
+    look = codesearch.second_look(["I49.3"], "I49.3 Ventricular premature depolarization (ventricular bigeminy)",
+                                  "Holter: every other beat a PVC. PVCs in a bigeminal pattern.")
+    assert look["offered"] == ["I4982"]
+    assert look["ask"].splitlines()[1] == "These FY2027 codes may fit what is documented:"
+    assert "  I49.82  Ventricular bigeminy  (new on October 1, 2026)" in look["ask"]
+    # one word of the title missing: no second look
+    assert codesearch.second_look(["I49.3"], "I49.3 Ventricular premature depolarization", "bigeminal PVCs") is None
+
+
+def test_filler_words_of_a_title_need_not_be_in_the_answer(files):
+    look = codesearch.second_look(["I49.8"], "Other specified cardiac arrhythmias (coronary sinus rhythm)", ARVC_LIKE)
+    assert look["offered"] == ["I4981", "I4982", "I4989"]
+    assert "J34830" not in look["offered"]
+
+
+def test_a_new_code_of_the_answer_keeps_its_category_from_the_second_look(files):
+    # the answer gave a new code of M67: the other new codes of M67 do not bring a second look
+    assert codesearch.second_look(["M67.A01"], "Plantar fasciitis, right foot; left foot not involved",
+                                  PLANTAR) is None
+
+
+def test_a_deleted_or_unknown_code_gets_a_second_look(files):
+    look = codesearch.second_look(["S23.420A"], "Sprain of sternoclavicular joint", "sprain, chest")
+    assert look["ask"].splitlines()[1] == "- S23.420A is not a code in FY2027: it was deleted on October 1, 2026."
+    assert look["offered"] == [] and "Find the FY2027 code for the documented condition." in look["ask"]
+    look = codesearch.second_look(["Q99.99"], "nothing", "nothing")
+    assert look["ask"].splitlines()[1] == "- Q99.99 is not a code in FY2027."
+
+
+def test_no_more_than_ten_codes_are_offered(files, monkeypatch):
+    monkeypatch.setattr(codesearch, "MAX_OFFERED", 2)
+    look = codesearch.second_look(["M72.2"], "Plantar fascial fibromatosis plantar fasciitis", PLANTAR)
+    assert look["offered"] == ["M7220", "M7221"]
+    assert codesearch.MAX_OFFERED == 2 and codesearch.MAX_CHILDREN == 12
+
+
+def test_the_note_of_a_second_look(files):
+    assert codesearch.second_look_note(["I42.8"], ["I42.81"], ["I4281", "I4289"]) == (
+        "Second look: the first answer gave I42.8; shown FY2027 codes I42.81, I42.89, the model now gives I42.81.")
+    assert codesearch.second_look_note(["I49.3"], ["I49.3"], ["I4982"]) == (
+        "Second look: shown FY2027 codes I49.82, the model kept I49.3.")
+    assert codesearch.second_look_note(["I49.3"], ["I493"], ["I4982"]) == (  # the same code, written without the dot
+        "Second look: shown FY2027 codes I49.82, the model kept I49.3.")
+    assert codesearch.second_look_note(["S23.420A"], ["S43.61XA"], []) == (
+        "Second look: the first answer gave S23.420A; told its code is not billable in FY2027, the model now "
+        "gives S43.61XA.")
 
 
 # ── app.py (read as text) ────────────────────────────────────────────────────
@@ -233,11 +346,34 @@ def test_app_notes_changed_codes_under_every_answer():
     assert '"code_changes": codesearch.ready()["changes"],' in st
 
 
+def test_app_asks_the_model_once_more_when_the_second_look_applies():
+    src = text_of("app.py")
+    live = src[src.index("def live_answer("):src.index("# ── SQLite")]
+    assert ('                 output_fmt: str = "full", second_look=None) -> dict:\n') in live
+    assert ('    if second_look is not None:\n'
+            '        messages += [{"role": "assistant", "content": second_look["reply"]},\n'
+            '                     {"role": "user", "content": second_look["ask"]}]\n') in live
+    assert live.index("messages += [") < live.index('    if provider == "local":')
+    assert live.count("client.messages.create(") == 1 and src.count("client.messages.create(") == 1
+    tail = live[live.index("    result = {"):]
+    assert '    if second_look is not None or stop_reason == "max_tokens":\n        return result\n' in tail
+    assert 'look = codesearch.second_look(first, reply.split("CODESET:")[0], user_message)' in tail
+    assert ('        again = live_answer(user_message, role, model_choice, focus_opts, history, output_fmt,\n'
+            '                            second_look={"reply": reply, "ask": look["ask"]})\n') in tail
+    assert tail.count("live_answer(") == 1
+    assert '    if again is None or not has_parseable_codeset(again["response"]):\n' in tail
+    assert 'codesearch.second_look_note(first, final, look["offered"])' in tail
+    assert tail.index("except Exception as e:") < tail.index("again = live_answer(") < tail.rindex("except Exception as e:")
+    assert tail.rstrip().endswith("return again")
+
+
 def test_the_readme_says_what_the_model_is_given():
     readme = text_of("README.md")
     assert "**What the model is given, and what is checked after it.**" in readme
     assert "codesearch.py          The search by words over every title; what changed on October 1, 2026" in readme
     assert "`data/code-descriptions/icd10cm-order-addenda-2027.txt`" in readme
+    assert "Then the answer gets a second look." in readme
+    assert "showed the right code in all 30, and asked again for none of the 202 right\nones." in readme
 
 
 # ── on the real FY2027 files of a medcode-eval checkout, when one is named ────
@@ -279,5 +415,46 @@ def test_real_note_for_the_answer_a_model_gave(real):
     notes = codesearch.change_notes(["M72.2"], PLANTAR)
     assert len(notes) == 1 and notes[0].startswith(
         "M72.2 (Plantar fascial fibromatosis) was billable in FY2026 and has been a header since October 1, 2026. "
+        "Its billable codes in FY2027: M72.20 Plantar fascial fibromatosis, unspecified foot; M72.21 Plantar "
+        "fascial fibromatosis, right foot; M72.22 Plantar fascial fibromatosis, left foot. "
         "New codes since then whose titles match this question: M67.A02 Plantar fasciitis, left foot;")
     assert "M67.A0 " not in notes[0] and "M67.A " not in notes[0]
+
+
+@needs_real
+def test_real_second_look_on_answers_a_model_gave(real):
+    # (answer text, question, code the second look must offer), from the Z14 measurement
+    cases = [
+        ("I42.8 Other cardiomyopathies (arrhythmogenic right ventricular cardiomyopathy/dysplasia [ARVC/ARVD])",
+         "Palpitations, epsilon waves on ECG, MRI shows fibrofatty replacement of the RV. ARVC.", ["I42.8"], "I4281"),
+        ("I49.3 Ventricular premature depolarization (PVCs in a bigeminal pattern, ventricular bigeminy)",
+         "Holter: every other beat a PVC for long stretches. PVCs in a bigeminal pattern.", ["I49.3"], "I4982"),
+        ("K76.89 Other specified diseases of liver (intestinal failure-associated liver disease, IFALD)",
+         "Child with short bowel on long-term parenteral nutrition, rising bilirubin; IFALD.", ["K76.89"], "K7683"),
+        ("T65.891A Toxic effect of other specified substances, accidental (unintentional), initial encounter "
+         "(HDI, hexamethylene diisocyanate)", "Auto body painter, acute cough after spraying HDI clear coat; "
+         "first visit.", ["T65.891A"], "T59821A"),
+        ("T52.8X2A Toxic effect of other organic solvents, intentional self-harm, initial encounter",
+         "Deliberately drank turpentine; ED, first visit.", ["T52.8X2A"], "T52892A"),
+        ("M86.8X6 Other osteomyelitis, lower leg (Brodie abscess, left distal tibia)",
+         "MRI left distal tibia: Brodie abscess.", ["M86.8X6"], "M868X62"),
+    ]
+    for answer, question, dx, code in cases:
+        look = codesearch.second_look(dx, answer, question)
+        assert look and code in look["offered"], (dx, code)
+    for answer, question, dx in [
+        ("I42.00 Dilated cardiomyopathy, unspecified; I42.0 Dilated cardiomyopathy, header only",
+         "Echo: dilated LV, EF 25%. Dilated cardiomyopathy.", ["I42.00"]),
+        ("S83.231A Complex tear of medial meniscus, current injury, right knee, initial encounter",
+         "MRI right knee: complex tear of the medial meniscus.", ["S83.231A", "Y99.0"]),
+        ("M72.21 Plantar fascial fibromatosis, right foot (Ledderhose disease)",
+         "Firm nodules along the plantar fascia of the right foot. Ledderhose disease.", ["M72.21"])]:
+        assert codesearch.second_look(dx, answer, question) is None, dx
+
+
+@needs_real
+def test_real_note_names_no_unrelated_code(real):
+    note = codesearch.change_notes(["I49.8"], "ECG: coronary sinus rhythm, rate 58, asymptomatic.")[0]
+    assert "J34." not in note and "I49.89 Other specified cardiac arrhythmias not elsewhere classified" in note
+    note = codesearch.change_notes(["T52.8X2A"], "Deliberately drank turpentine; ED, first visit.")[0]
+    assert "T52.892A Toxic effect of other organic solvents, intentional self-harm, initial encounter" in note

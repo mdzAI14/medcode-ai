@@ -573,9 +573,18 @@ def _with_change_notes(note: str, response_text: str, question: str) -> str:
 # (model_select.route, providers.py); the prompt is the same for both.
 # Raises anthropic.APIError, providers.Failed or model_select.NotSetUp on
 # failure; callers are responsible for converting that into an HTTP response.
+#
+# The second look: when the answer gives a DX code that is not billable in the
+# code set, or its own words and the question's hold the whole title of a code
+# new on the day the code set took effect that it did not give
+# (codesearch.second_look), the same model is asked once more, with its first
+# answer and the list of those codes, by a second call of this function
+# (second_look holds the first answer and the message). The second answer is
+# kept if it has a CODESET block; the note under it says what changed. A second
+# answer that fails or has no CODESET block leaves the first one, with a note.
 def live_answer(user_message: str, role: str = "outpatient",
                  model_choice: str = DEFAULT_MODEL, focus_opts=None, history=None,
-                 output_fmt: str = "full") -> dict:
+                 output_fmt: str = "full", second_look=None) -> dict:
     if focus_opts is None:
         focus_opts = []
     if history is None:
@@ -693,6 +702,9 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
         if isinstance(m, dict) and m.get("role") and m.get("content") is not None
     ]
     messages = clean_history + [{"role": "user", "content": user_message}]
+    if second_look is not None:
+        messages += [{"role": "assistant", "content": second_look["reply"]},
+                     {"role": "user", "content": second_look["ask"]}]
 
     if provider == "local":
         local = providers.ask(model_id, system_prompt, messages)
@@ -710,7 +722,7 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
         reply, stop_reason, note = reply_text(api_response), api_response.stop_reason, ""
         answered_by = model_id
 
-    return {
+    result = {
         "response":    reply,
         "model":       answered_by,
         "rag_used":    bool(rag_context),
@@ -723,6 +735,33 @@ If no CPT codes apply, omit the CPT line. Only include codes you are actively re
         "answered_by_label": providers.label(answered_by),
         "note":        note,
     }
+    if second_look is not None or stop_reason == "max_tokens":
+        return result
+    first = _dx_codes(reply)
+    try:
+        look = codesearch.second_look(first, reply.split("CODESET:")[0], user_message)
+    except Exception as e:
+        print(f"  ⚠️  second look error: {e}")
+        look = None
+    if not look:
+        return result
+    try:
+        again = live_answer(user_message, role, model_choice, focus_opts, history, output_fmt,
+                            second_look={"reply": reply, "ask": look["ask"]})
+    except Exception as e:
+        print(f"  ⚠️  second look: the second answer failed: {e}")
+        again = None
+    if again is None or not has_parseable_codeset(again["response"]):
+        result["note"] = " ".join(x for x in [note, "Second look: the second answer failed or had no code "
+                                              "list, so the first answer is shown."] if x)
+        result["second_look"] = {"offered": look["offered"], "first": first, "kept": "first"}
+        return result
+    final = _dx_codes(again["response"])
+    again["note"] = " ".join(x for x in [again.get("note", ""),
+                                         codesearch.second_look_note(first, final, look["offered"])] if x)
+    again["second_look"] = {"offered": look["offered"], "first": first, "kept": "second",
+                            "first_response": reply}
+    return again
 
 
 # ── SQLite ────────────────────────────────────────────────────────────────────

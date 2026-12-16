@@ -507,11 +507,21 @@ vector store's search goes by meaning, and its small embedding model places some
 the order file (`codesearch.py`), which found it first. Each code in that list that changed
 on October 1, 2026 is marked (new; a header since; title changed), from the CDC's addenda
 file, and the prompt tells the model that where the list and its memory disagree, the list
-is right. After the answer, a DX code that was deleted or became a header on that day gets a
-note under the answer naming the new codes whose titles share a distinctive word with the
-question. None of this makes the model right every time: it is still one answer, and the
-Pipeline button, which looks each code up in the files and checks it against the note, is
-the stronger check.
+is right. Then the answer gets a second look. The model often names the condition in full
+in its own answer ("arrhythmogenic right ventricular cardiomyopathy") while giving the code it
+remembers (`I42.8`, a header since October 1, 2026). So when an answer gives a DX code that
+is not billable in FY2027, or the words of the answer and the question hold the whole title
+of a code new that day which the answer did not give, the same model is asked once more,
+shown its first answer and those codes (a header's own billable codes and the new codes
+whose titles match), and it decides; the note under the answer says what it was shown and
+what it kept or changed. Most answers get no second look and cost nothing more; one that
+does costs about twice as much. Replayed on the 240 answers of two measurements (120
+questions, each asked with and without these changes), the rule asked again for 30 of the 38
+wrong answers, showed the right code in all 30, and asked again for none of the 202 right
+ones. Last, a DX code that was deleted or became a header on that day gets a note naming the
+header's own billable codes and the new codes whose titles match. None of this makes the
+model right every time: it is still a model's answer, and the Pipeline button, which looks
+each code up in the files and checks it against the note, is the stronger check.
 
 In deployment it runs as a long-lived systemd service on the same port. Note that Flask's
 debug auto-reloader picks up source edits without a manual restart — but

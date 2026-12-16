@@ -519,7 +519,10 @@ does costs about twice as much. Replayed on the 240 answers of two measurements 
 questions, each asked with and without these changes), the rule asked again for 30 of the 38
 wrong answers, showed the right code in all 30, and asked again for none of the 202 right
 ones. Last, a DX code that was deleted or became a header on that day gets a note naming the
-header's own billable codes and the new codes whose titles match. None of this makes the
+header's own billable codes and the new codes whose titles match. FY2027 also has codes
+with a letter in the second place (the categories `QA0` and `QA1`; Lynch syndrome is
+`QA1.71`), which a model that knows only older code sets takes for a mistake, so the prompt,
+and a second look that offers one, say that they are real. None of this makes the
 model right every time: it is still a model's answer, and the Pipeline button, which looks
 each code up in the files and checks it against the note, is the stronger check.
 

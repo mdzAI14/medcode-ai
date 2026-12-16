@@ -64,6 +64,9 @@ ORDER = [
     ("R002", True, "Palpitations"),
     ("L02232", True, "Carbuncle of back [any part, except buttock and flank]"),
     ("E1122", True, "Type 2 diabetes mellitus with diabetic chronic kidney disease"),
+    ("QA1", False, "Genetic disorders associated with neoplasms, not elsewhere classified"),
+    ("QA171", True, "Lynch syndrome"),
+    ("QA1792", True, "Li Fraumeni syndrome"),
 ]
 ADDENDA = [
     ("Add", False, "M67A", "Plantar fasciitis"),
@@ -86,6 +89,9 @@ ADDENDA = [
     ("Delete", False, "S2342", "Sprain of sternoclavicular joint"),
     ("Revise from", True, "L02232", "Carbuncle of back [any part, except buttock]"),
     ("Revise to", True, "L02232", "Carbuncle of back [any part, except buttock and flank]"),
+    ("Add", False, "QA1", "Genetic disorders associated with neoplasms, not elsewhere classified"),
+    ("Add", True, "QA171", "Lynch syndrome"),
+    ("Add", True, "QA1792", "Li Fraumeni syndrome"),
 ]
 
 PLANTAR = ("Outpatient visit. 52-year-old woman with three months of sharp heel pain on her first steps in "
@@ -123,7 +129,7 @@ def test_the_addenda_are_read_into_kinds_of_change(files):
     assert kinds["S2342"] == "deleted header" and kinds["L02232"] == "retitled"
     assert titles["L02232"] == ("Carbuncle of back [any part, except buttock]",
                                 "Carbuncle of back [any part, except buttock and flank]")
-    assert "M79672" not in kinds and len(kinds) == 17 and kinds["I498"] == "became header"
+    assert "M79672" not in kinds and len(kinds) == 20 and kinds["I498"] == "became header"
 
 
 def test_a_file_that_is_not_the_expected_one_turns_both_off(tmp_path):
@@ -298,6 +304,44 @@ def test_no_more_than_ten_codes_are_offered(files, monkeypatch):
     assert codesearch.MAX_OFFERED == 2 and codesearch.MAX_CHILDREN == 12
 
 
+LETTERS = ("FY2027 also has codes with a letter in the second place, in the category QA1, all new on "
+           "October 1, 2026: they are real FY2027 codes, so do not set one aside for its form.")
+
+
+def test_codes_with_a_letter_in_the_second_place_are_named_for_the_model(files):
+    assert codesearch.letter_codes_note() == LETTERS
+
+
+def test_the_letter_codes_are_called_new_only_when_the_addenda_say_so(files, tmp_path):
+    op, ap = files
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+    codesearch.reset()
+    codesearch.load(str(op), str(tmp_path / "absent.txt"), sha(op), "0" * 64)
+    assert codesearch.letter_codes_note() == (
+        "FY2027 also has codes with a letter in the second place, in the category QA1: they are real FY2027 "
+        "codes, so do not set one aside for its form.")
+    plain = tmp_path / "plain.txt"
+    plain.write_bytes(b"".join(l + b"\r\n" for l in op.read_bytes().splitlines() if b" QA" not in l[:14]))
+    codesearch.reset()
+    codesearch.load(str(plain), str(ap), sha(plain), sha(ap))
+    assert codesearch.letter_codes_note() == ""
+    codesearch.reset()
+    codesearch.load(str(tmp_path / "absent.txt"), str(ap), "0" * 64, sha(ap))
+    assert codesearch.letter_codes_note() == ""
+
+
+def test_a_second_look_that_offers_a_letter_code_vouches_for_it(files):
+    look = codesearch.second_look(["Z15.09"], "Z15.09 Genetic susceptibility to other malignant neoplasm "
+                                  "(Li-Fraumeni syndrome)", "TP53 germline pathogenic variant; Li-Fraumeni syndrome.")
+    assert look["offered"] == ["QA1792"]
+    ask = look["ask"].splitlines()
+    assert "  QA1.792  Li Fraumeni syndrome  (new on October 1, 2026)" in ask
+    assert ask[-2] == LETTERS and ask[-1].startswith("Give no header")
+    look = codesearch.second_look(["I49.3"], "I49.3 Ventricular premature depolarization (ventricular bigeminy)",
+                                  "PVCs in a bigeminal pattern.")
+    assert LETTERS not in look["ask"]
+
+
 def test_the_note_of_a_second_look(files):
     assert codesearch.second_look_note(["I42.8"], ["I42.81"], ["I4281", "I4289"]) == (
         "Second look: the first answer gave I42.8; shown FY2027 codes I42.81, I42.89, the model now gives I42.81.")
@@ -328,7 +372,8 @@ def test_app_tells_the_model_that_the_list_wins_over_its_memory():
     live = src[src.index("def live_answer("):src.index("# ── SQLite")]
     assert "Your own knowledge of ICD-10-CM may be older than {codeset.SHORT}" in live
     assert "the retrieved code \"\n        \"set is right: do not give a code that the list shows as a header only" in live
-    assert "give that code.\\n\\n\" + rag_context" in live
+    assert ("give that code.\"\n        + (\" \" + letters if letters else \"\") + \"\\n\\n\" + rag_context") in live
+    assert live.index("    letters = codesearch.letter_codes_note()\n") < live.index("    rag_note = (")
 
 
 def test_app_notes_changed_codes_under_every_answer():
@@ -373,6 +418,9 @@ def test_the_readme_says_what_the_model_is_given():
     assert "codesearch.py          The search by words over every title; what changed on October 1, 2026" in readme
     assert "`data/code-descriptions/icd10cm-order-addenda-2027.txt`" in readme
     assert "Then the answer gets a second look." in readme
+    assert ("FY2027 also has codes\nwith a letter in the second place (the categories `QA0` and `QA1`; Lynch syndrome is\n"
+            "`QA1.71`), which a model that knows only older code sets takes for a mistake, so the prompt,\n"
+            "and a second look that offers one, say that they are real.") in readme
     assert "showed the right code in all 30, and asked again for none of the 202 right\nones." in readme
 
 
@@ -458,3 +506,14 @@ def test_real_note_names_no_unrelated_code(real):
     assert "J34." not in note and "I49.89 Other specified cardiac arrhythmias not elsewhere classified" in note
     note = codesearch.change_notes(["T52.8X2A"], "Deliberately drank turpentine; ED, first visit.")[0]
     assert "T52.892A Toxic effect of other organic solvents, intentional self-harm, initial encounter" in note
+
+
+@needs_real
+def test_real_letter_codes_and_the_li_fraumeni_answer(real):
+    assert codesearch.letter_codes_note() == (
+        "FY2027 also has codes with a letter in the second place, in the categories QA0, QA1: they are real "
+        "FY2027 codes, so do not set one aside for its form.")
+    look = codesearch.second_look(
+        ["Z15.09"], "Z15.09 Genetic susceptibility to other malignant neoplasm (TP53 germline pathogenic variant / "
+        "Li-Fraumeni syndrome)", "TP53 germline pathogenic variant; Li-Fraumeni syndrome. What ICD-10-CM code?")
+    assert look["offered"] == ["QA1792"] and codesearch.letter_codes_note() in look["ask"].splitlines()

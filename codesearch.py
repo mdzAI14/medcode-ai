@@ -24,6 +24,11 @@ of its code set (codeset.py names them), with no model and no vector store.
    message for the model listing those codes; app.live_answer asks the model
    once more with it, and the model decides.
 
+4. Codes with a letter in the second place (letter_codes_note). FY2027 adds
+   categories such as QA1 (Lynch syndrome is QA1.71); a model that knows only
+   older code sets takes such a code for a mistake and sets it aside. The
+   prompt, and a second look that offers one, say that they are real.
+
 Both files are read once, on first use, and only if their sha256 is the one
 codeset.py names; otherwise the functions return nothing and the app works as
 before. Nothing here writes anything or sends anything anywhere.
@@ -150,6 +155,7 @@ class Titles:
         for i, ws in enumerate(self.words):
             for w in ws:
                 self.posting.setdefault(w, []).append(i)
+        self.letter_codes = [c for c, _, _ in rows if len(c) >= 3 and c[1].isalpha()]
         n = len(rows)
         self.idf = {w: math.log(n / (1 + len(p))) for w, p in self.posting.items()}
 
@@ -304,6 +310,25 @@ def change_notes(codes, question, k=4):
     return notes
 
 
+def letter_codes_note():
+    """
+    One sentence for the model when the order file holds codes with a letter
+    in the second place (FY2027: the categories QA0 and QA1): they are real
+    codes of the code set. "" when it holds none or is not loaded.
+    """
+    s = load()
+    t = s["titles"]
+    if not t or not t.letter_codes:
+        return ""
+    cats = sorted({c[:3] for c in t.letter_codes})
+    kinds = s["changes"][0] if s["changes"] else {}
+    new = all(kinds.get(c) in ("new", "new header") for c in t.letter_codes)
+    return (f"{codeset.SHORT} also has codes with a letter in the second place, in the "
+            f"categor{'y' if len(cats) == 1 else 'ies'} {', '.join(cats)}"
+            + (f", all new on {codeset.EFFECTIVE}" if new else "")
+            + f": they are real {codeset.SHORT} codes, so do not set one aside for its form.")
+
+
 def second_look(codes, answer, question):
     """
     None, or {"ask": the message for the model, "offered": [codes]} when the
@@ -360,6 +385,8 @@ def second_look(codes, answer, question):
                      "keep them.")
     else:
         lines.append(f"Find the {codeset.SHORT} code for the documented condition.")
+    if any(len(c) >= 2 and c[1].isalpha() for c, _ in pick):
+        lines.append(letter_codes_note())
     lines.append("Give no header and no code that is not in the code set. Answer again in full, in the same format "
                  "as before, ending with the CODESET block.")
     return {"ask": "\n".join(lines), "offered": [c for c, _ in pick]}

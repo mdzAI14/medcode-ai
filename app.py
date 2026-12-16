@@ -592,6 +592,7 @@ def live_answer(user_message: str, role: str = "outpatient",
 
     # ── RAG: retrieve relevant ICD codes ───────────────────────────────
     rag_context = retrieve_codes(user_message)
+    letters = codesearch.letter_codes_note()
     rag_note = (
         f"You have access to the {codeset.SHORT} ICD-10-CM code set via the retrieved codes below. "
         "Prioritize these retrieved codes in your answer. "
@@ -599,7 +600,8 @@ def live_answer(user_message: str, role: str = "outpatient",
         f"since or title changed on {codeset.EFFECTIVE} changed in {codeset.SHORT}. Where a retrieved code, "
         "its title, its billable status or its mark disagrees with what you remember, the retrieved code "
         "set is right: do not give a code that the list shows as a header only, and when the list holds "
-        "a newer or more specific code for the documented condition, give that code.\n\n" + rag_context
+        "a newer or more specific code for the documented condition, give that code."
+        + (" " + letters if letters else "") + "\n\n" + rag_context
         if rag_context
         else "Note: The local ICD-10-CM code database is not yet loaded. Answering from training knowledge only."
     )

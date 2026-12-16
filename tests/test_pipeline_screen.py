@@ -12,6 +12,7 @@ One more test runs on a real medcode-eval checkout. It is skipped unless the
 environment variable MEDCODE_EVAL_REAL_DIR names one.
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -196,6 +197,21 @@ def listing(root):
         out.extend(os.path.join(folder, f) for f in files)
         out.append(folder + os.sep)
     return sorted(out)
+
+
+def keep_cache_files_here(monkeypatch, folder):
+    """Let Python write cache files during a test, as a python without -B
+    would (the screen itself must stop that for medcode-eval), but send any
+    it writes to folder, never beside this app's own source files."""
+    os.makedirs(str(folder), exist_ok=True)
+    monkeypatch.setattr(sys, "pycache_prefix", str(folder))
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+
+
+def cached_under(folder, root):
+    """The cache files written into folder for source files inside root."""
+    mirror = os.path.join(str(folder), os.path.realpath(str(root)).lstrip(os.sep))
+    return listing(mirror) if os.path.isdir(mirror) else []
 
 
 # ── mark_note ────────────────────────────────────────────────────────────────
@@ -387,13 +403,16 @@ def test_a_failing_lookup_does_not_break_the_pages(tmp_path, monkeypatch):
 
 def test_nothing_is_written_in_medcode_eval(client, tmp_path, monkeypatch):
     # also when this python would write cache files: the screen itself prevents it
-    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    keep_cache_files_here(monkeypatch, tmp_path / "pycache")
     before = listing(str(tmp_path / "eval"))
     for url in ("/pipeline", "/pipeline/b-x-001", "/pipeline/c-x-001", "/pipeline/c-x-006"):
         assert page(client, url)[0] == 200
     after = listing(str(tmp_path / "eval"))
     assert after == before
     assert not [p for p in after if "__pycache__" in p]
+    assert cached_under(tmp_path / "pycache", tmp_path / "eval") == []
+    # and a cache file of this app's own code would go to the test's folder
+    assert importlib.util.cache_from_source(os.path.abspath(ps.__file__)).startswith(str(tmp_path))
 
 
 def test_the_package_is_looked_for_after_this_apps_own_modules(client, tmp_path):

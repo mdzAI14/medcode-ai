@@ -296,14 +296,14 @@ def test_the_main_page_says_when_there_is_no_key():
 
 # ── the pipeline ─────────────────────────────────────────────────────────────
 
-def test_the_pipeline_is_called_with_the_key_saved_on_the_page(env, monkeypatch):
+def test_the_pipeline_is_called_with_the_key_saved_on_the_page(env, monkeypatch, tmp_path):
     import test_pipeline_run as tpr
     root = tpr.build(env.root + "-run")
     monkeypatch.setenv(ps.ENV_VAR, root)
     ps.reset()
     base._forget_package()
     monkeypatch.setattr(pr, "_today", lambda: tpr.TODAY)
-    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    base.keep_cache_files_here(monkeypatch, tmp_path / "pycache")
     with pytest.raises(pr.Refused) as caught:
         pr.run_note(tpr.NOTE, True, transport=tpr.good_script())
     assert "no Anthropic API key. Add one on the Settings page." in str(caught.value)

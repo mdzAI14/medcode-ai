@@ -227,7 +227,8 @@ def _env(tmp_path, monkeypatch, root):
     monkeypatch.setenv("MEDCODE_KEYS_FILE", str(tmp_path / "keys.json"))
     monkeypatch.setattr(pr, "_today", lambda: TODAY)
     monkeypatch.setattr(pr, "_TRANSPORT", None)
-    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    env.pycache = tmp_path / "pycache"
+    base.keep_cache_files_here(monkeypatch, env.pycache)
     env.path_before = list(sys.path)
     ps.reset()
     base._forget_package()
@@ -409,7 +410,16 @@ def test_nothing_is_written_into_medcode_eval_or_outside_the_runs_folder(env, tm
     pr.overview()
     pr.load_run(ps.eval_dir(), "r0001")
     assert base.listing(env.root) == before_eval
+    assert base.cached_under(env.pycache, env.root) == []
     assert sorted(os.listdir(tmp_path)) == sorted(before_all + ["runs"])
+
+
+def test_cache_files_of_this_app_go_to_the_test_folder_not_beside_its_code(env, tmp_path):
+    import importlib.util
+    assert sys.dont_write_bytecode is False
+    for module in (pr, ps, base):
+        target = importlib.util.cache_from_source(os.path.abspath(module.__file__))
+        assert target.startswith(str(env.pycache)), target
 
 
 def test_runs_are_numbered_in_order_and_listed_newest_first(env):
